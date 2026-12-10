@@ -235,7 +235,7 @@ enum RouteDirection {
 }
 message RouteImportance {
   string route_id = 1;
-  optional RouteDirection direction = 2;  // 未設定は向きを問わない
+  optional RouteDirection direction = 2;  // 未設定は向きを問わない。両向きに流れるルートは向きごとに 1 件ずつ並ぶ
   double importance = 3;
 }
 message DirectionProposal {
