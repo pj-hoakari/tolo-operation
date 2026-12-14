@@ -99,7 +99,11 @@ func run() error {
 	serviceRoutes, err := connectinfra.RoutesWithJWTSettings(
 		jwtSettings,
 		application.NewStaffCommunicationService(
-			dbinfra.NewPostgresStaffMessageRepository(db), outbox, dbinfra.NewPostgresTransactor(db), now,
+			dbinfra.NewPostgresStaffMessageRepository(db),
+			dbinfra.NewPostgresConnectionStateRepository(db),
+			outbox,
+			dbinfra.NewPostgresTransactor(db),
+			now,
 		),
 		application.NewOperationControlService(dbinfra.NewPostgresReassignmentRepository(db), now),
 		application.NewDeliveryCoordinationService(

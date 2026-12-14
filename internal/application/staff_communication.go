@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	operationv1 "github.com/pj-hoakari/tolo-operation/gen/tolo/operation/v1"
 	"github.com/pj-hoakari/tolo-operation/internal/domain"
 	"github.com/pj-hoakari/tolo-operation/internal/repository"
@@ -52,6 +54,7 @@ type StaffCommunicationUseCases interface {
 
 type StaffCommunicationService struct {
 	messages     repository.StaffMessageRepository
+	states       repository.ConnectionStateRepository
 	outbox       repository.OutboxRepository
 	transactions repository.Transactor
 	now          func() time.Time
@@ -59,11 +62,12 @@ type StaffCommunicationService struct {
 
 func NewStaffCommunicationService(
 	messages repository.StaffMessageRepository,
+	states repository.ConnectionStateRepository,
 	outbox repository.OutboxRepository,
 	transactions repository.Transactor,
 	now func() time.Time,
 ) *StaffCommunicationService {
-	return &StaffCommunicationService{messages: messages, outbox: outbox, transactions: transactions, now: now}
+	return &StaffCommunicationService{messages: messages, states: states, outbox: outbox, transactions: transactions, now: now}
 }
 
 func (s *StaffCommunicationService) SendStaffMessage(ctx context.Context, input SendStaffMessageInput) (domain.StaffMessage, error) {
@@ -82,18 +86,7 @@ func (s *StaffCommunicationService) SendStaffMessage(ctx context.Context, input 
 		return domain.StaffMessage{}, err
 	}
 
-	err = s.transactions.WithinTransaction(ctx, func(ctx context.Context) error {
-		if err := s.messages.Create(ctx, message); err != nil {
-			return fmt.Errorf("create staff message: %w", err)
-		}
-
-		if update := domain.GuestUpsert(message); update != nil {
-			return s.enqueue(ctx, update)
-		}
-
-		return nil
-	})
-	if err != nil {
+	if err := s.create(ctx, message); err != nil {
 		return domain.StaffMessage{}, err
 	}
 
@@ -116,8 +109,8 @@ func (s *StaffCommunicationService) ShareGuidanceInfo(ctx context.Context, input
 		return domain.StaffMessage{}, err
 	}
 
-	if err := s.messages.Create(ctx, message); err != nil {
-		return domain.StaffMessage{}, fmt.Errorf("create staff message: %w", err)
+	if err := s.create(ctx, message); err != nil {
+		return domain.StaffMessage{}, err
 	}
 
 	return message, nil
@@ -141,15 +134,63 @@ func (s *StaffCommunicationService) RevokeStaffMessage(ctx context.Context, inpu
 		}
 
 		if update := domain.GuestRevocation(eventID, id, audience); revoked && update != nil {
-			return s.enqueue(ctx, update)
+			return s.enqueue(ctx, domain.TopicGuestMessages, eventID, update)
 		}
 
 		return nil
 	})
 }
 
-func (s *StaffCommunicationService) enqueue(ctx context.Context, update *operationv1.GuestMessagesUpdate) error {
-	message, err := domain.NewOutboxMessage(domain.TopicGuestMessages, update.GetEventId(), update)
+func (s *StaffCommunicationService) create(ctx context.Context, message domain.StaffMessage) error {
+	return s.transactions.WithinTransaction(ctx, func(ctx context.Context) error {
+		if err := s.messages.Create(ctx, message); err != nil {
+			return fmt.Errorf("create staff message: %w", err)
+		}
+
+		if update := domain.GuestUpsert(message); update != nil {
+			if err := s.enqueue(ctx, domain.TopicGuestMessages, message.EventID, update); err != nil {
+				return err
+			}
+		}
+
+		if payload := domain.StaffDelivery(message); payload != nil {
+			return s.deliverToStaff(ctx, message, payload)
+		}
+
+		return nil
+	})
+}
+
+func (s *StaffCommunicationService) deliverToStaff(
+	ctx context.Context,
+	message domain.StaffMessage,
+	payload *operationv1.DeliveryPayload,
+) error {
+	states, err := s.states.ListByEvent(ctx, message.TenantPublicID, message.EventID)
+	if err != nil {
+		return fmt.Errorf("list connection states: %w", err)
+	}
+
+	recipients := domain.RouteDelivery(domain.SelectRecipients(states), states).Realtime
+	if len(recipients) == 0 {
+		return nil
+	}
+
+	deliveryID, err := domain.NewDeliveryID()
+	if err != nil {
+		return err
+	}
+
+	return s.enqueue(ctx, domain.TopicRealtimeDelivery, message.EventID, &operationv1.DeliveryOrder{
+		DeliveryId:       string(deliveryID),
+		EventId:          message.EventID,
+		RecipientUserIds: recipients,
+		Payload:          payload,
+	})
+}
+
+func (s *StaffCommunicationService) enqueue(ctx context.Context, topic domain.Topic, orderingKey string, payload proto.Message) error {
+	message, err := domain.NewOutboxMessage(topic, orderingKey, payload)
 	if err != nil {
 		return err
 	}

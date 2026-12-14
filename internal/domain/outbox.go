@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"slices"
 
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -64,6 +65,49 @@ func (e OutboxEntry) PublishFailed(maxAttempts int) OutboxEntry {
 
 func (a Audience) IncludesGuests() bool {
 	return a == AudienceGuest || a == AudienceBoth
+}
+
+func (a Audience) IncludesStaff() bool {
+	return slices.Contains(AudiencesVisibleTo(AudienceStaff), a)
+}
+
+var protoAudiences = map[operationv1.Audience]Audience{
+	operationv1.Audience_AUDIENCE_STAFF: AudienceStaff,
+	operationv1.Audience_AUDIENCE_GUEST: AudienceGuest,
+	operationv1.Audience_AUDIENCE_BOTH:  AudienceBoth,
+}
+
+func AudienceFromProto(audience operationv1.Audience) Audience {
+	return protoAudiences[audience]
+}
+
+func (a Audience) Proto() operationv1.Audience {
+	for protoValue, domainValue := range protoAudiences {
+		if domainValue == a {
+			return protoValue
+		}
+	}
+
+	return operationv1.Audience_AUDIENCE_UNSPECIFIED
+}
+
+func (m StaffMessage) Proto() *operationv1.StaffMessage {
+	return &operationv1.StaffMessage{
+		MessageId:    string(m.ID),
+		EventId:      m.EventID,
+		SenderUserId: m.SenderUserID,
+		Audience:     m.Audience.Proto(),
+		Body:         m.Body,
+		SentAt:       timestamppb.New(m.SentAt),
+	}
+}
+
+func StaffDelivery(message StaffMessage) *operationv1.DeliveryPayload {
+	if !message.Audience.IncludesStaff() {
+		return nil
+	}
+
+	return &operationv1.DeliveryPayload{Kind: &operationv1.DeliveryPayload_StaffMessage{StaffMessage: message.Proto()}}
 }
 
 func GuestUpsert(message StaffMessage) *operationv1.GuestMessagesUpdate {

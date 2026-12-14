@@ -132,6 +132,7 @@ func TestSendStaffMessageKeepsTheMessageAndItsOutboxEntryAtomic(t *testing.T) {
 	messages := NewPostgresStaffMessageRepository(testDB)
 	outbox := NewPostgresOutboxRepository(testDB)
 	transactions := NewPostgresTransactor(testDB)
+	states := NewPostgresConnectionStateRepository(testDB)
 	clock := func() time.Time { return baseTime }
 
 	tests := []struct {
@@ -140,9 +141,9 @@ func TestSendStaffMessageKeepsTheMessageAndItsOutboxEntryAtomic(t *testing.T) {
 		event    string
 		wantRows int
 	}{
-		{"a failed save leaves no outbox row", application.NewStaffCommunicationService(failingStaffMessages{messages}, outbox, transactions, clock), "event-outbox-failed-save", 0},
-		{"a failed enqueue leaves no message", application.NewStaffCommunicationService(messages, failingOutbox{outbox}, transactions, clock), "event-outbox-failed-enqueue", 0},
-		{"a successful send keeps both", application.NewStaffCommunicationService(messages, outbox, transactions, clock), "event-outbox-sent", 1},
+		{"a failed save leaves no outbox row", application.NewStaffCommunicationService(failingStaffMessages{messages}, states, outbox, transactions, clock), "event-outbox-failed-save", 0},
+		{"a failed enqueue leaves no message", application.NewStaffCommunicationService(messages, states, failingOutbox{outbox}, transactions, clock), "event-outbox-failed-enqueue", 0},
+		{"a successful send keeps both", application.NewStaffCommunicationService(messages, states, outbox, transactions, clock), "event-outbox-sent", 1},
 	}
 
 	for _, tt := range tests {
@@ -179,13 +180,14 @@ func TestRevokeStaffMessageEnqueuesTheRevocationOnceAndAtomically(t *testing.T) 
 	messages := NewPostgresStaffMessageRepository(testDB)
 	outbox := NewPostgresOutboxRepository(testDB)
 	transactions := NewPostgresTransactor(testDB)
+	states := NewPostgresConnectionStateRepository(testDB)
 	clock := func() time.Time { return baseTime }
 	tenant, event := "tenant-outbox-revoke", "event-outbox-revoke"
 	ctx := staffContext(tenant, event)
 	message := createMessage(t, messages, tenant, event, domain.AudienceBoth, baseTime)
 	input := application.RevokeStaffMessageInput{TenantID: tenant, EventID: event, MessageID: string(message.ID)}
 
-	failing := application.NewStaffCommunicationService(messages, failingOutbox{outbox}, transactions, clock)
+	failing := application.NewStaffCommunicationService(messages, states, failingOutbox{outbox}, transactions, clock)
 	if err := failing.RevokeStaffMessage(ctx, input); !errors.Is(err, errInjected) {
 		t.Fatalf("RevokeStaffMessage with a failing outbox error = %v, want %v", err, errInjected)
 	}
@@ -200,7 +202,7 @@ func TestRevokeStaffMessageEnqueuesTheRevocationOnceAndAtomically(t *testing.T) 
 			len(active), len(outboxRowsFor(t, event)))
 	}
 
-	service := application.NewStaffCommunicationService(messages, outbox, transactions, clock)
+	service := application.NewStaffCommunicationService(messages, states, outbox, transactions, clock)
 	for range 2 {
 		if err := service.RevokeStaffMessage(ctx, input); err != nil {
 			t.Fatalf("RevokeStaffMessage: %v", err)
