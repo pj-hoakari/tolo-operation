@@ -16,6 +16,7 @@ package: `tolo.operation.v1`
 | SendStaffMessage | スタッフメッセージを送る（宛先はスタッフ間またはゲスト向け） | スタッフアプリ | `event_access` + events.operate | StaffMessageSent |
 | RevokeStaffMessage | スタッフメッセージを取り下げる（誤送・不要になった案内の撤回） | スタッフアプリ | `event_access` + events.operate | StaffMessageRevoked |
 | ShareGuidanceInfo | 誘導方向・誘導制限等、誘導に関する情報を共有する | スタッフアプリ | `event_access` + events.operate | GuidanceInfoShared |
+| SendStaffReport | 報告（優先度付きのスタッフ宛てのスタッフメッセージ）を送る | スタッフアプリ | `event_access` + events.operate | StaffReportSubmitted |
 | ListStaffMessages | メッセージを参照する。Guest Service は復旧・突き合わせ時のみ呼ぶ（通常経路は push） | スタッフアプリ、Guest Service（復旧時のみ） | `event_access` + events.read／サービス間（token_use=service） | （参照のみ） |
 
 ### 運用操作
@@ -58,6 +59,7 @@ service StaffCommunicationService {
   rpc SendStaffMessage(SendStaffMessageRequest) returns (StaffMessage);
   rpc RevokeStaffMessage(RevokeStaffMessageRequest) returns (RevokeStaffMessageResponse);
   rpc ShareGuidanceInfo(ShareGuidanceInfoRequest) returns (StaffMessage);
+  rpc SendStaffReport(SendStaffReportRequest) returns (StaffMessage);
   rpc ListStaffMessages(ListStaffMessagesRequest) returns (ListStaffMessagesResponse);
 }
 
@@ -85,6 +87,21 @@ message StaffMessage {
   Audience audience = 4;
   string body = 5;
   google.protobuf.Timestamp sent_at = 6;
+  StaffMessageKind kind = 7;
+  ReportPriority priority = 8;  // kind が REPORT のときだけ設定する。ほかの種類は UNSPECIFIED
+}
+enum StaffMessageKind {
+  STAFF_MESSAGE_KIND_UNSPECIFIED = 0;
+  STAFF_MESSAGE_KIND_NORMAL = 1;         // SendStaffMessage
+  STAFF_MESSAGE_KIND_GUIDANCE_INFO = 2;  // ShareGuidanceInfo
+  STAFF_MESSAGE_KIND_REPORT = 3;         // SendStaffReport
+}
+enum ReportPriority {
+  REPORT_PRIORITY_UNSPECIFIED = 0;
+  REPORT_PRIORITY_LOW = 1;
+  REPORT_PRIORITY_MEDIUM = 2;
+  REPORT_PRIORITY_HIGH = 3;
+  REPORT_PRIORITY_CRITICAL = 4;
 }
 enum Audience {
   AUDIENCE_UNSPECIFIED = 0;
@@ -111,6 +128,12 @@ message ShareGuidanceInfoRequest {
   string body = 2;
   repeated string related_route_ids = 3;  // 共有する誘導の対象
   string tenant_id = 4;  // 必須。event_id の属するテナント
+}
+message SendStaffReportRequest {
+  string event_id = 1;
+  string body = 2;                // 1 行目を表題として扱う
+  ReportPriority priority = 3;    // 必須
+  string tenant_id = 4;           // 必須。event_id の属するテナント
 }
 message ListStaffMessagesRequest {
   string event_id = 1;
@@ -200,7 +223,7 @@ message DeliveryPayload {
   oneof kind {
     FlowProposals flow_proposals = 1;  // 大域誘導の提案
     LineGuidance line_guidance = 2;    // 局所行列誘導の案内・提案
-    StaffMessage staff_message = 3;    // スタッフメッセージ・誘導情報共有
+    StaffMessage staff_message = 3;    // スタッフメッセージ・誘導情報共有・報告
     Reassignment reassignment = 4;     // 配置替えの指示・反映（最新の状態）
   }
 }
@@ -400,7 +423,7 @@ message DigestEntry {
   Guest Service は自 DB に保持し、ゲストアクセス時に本サービスへ問い合わせない
 - 取り下げ（RevokeStaffMessage）は、audience が GUEST を含む場合に `revoked_message_ids` として同トピックへ publish する
   ListStaffMessages は取り下げ済みメッセージを返さない。復旧 pull の突き合わせでは、返却されるのは有効メッセージの全量であり、受信側は返却に含まれない保持中の message_id を取り下げ扱いにする
-- audience が STAFF を含むスタッフメッセージ（誘導情報共有を含む）は、送信時に `realtime-delivery` トピックへ `DeliveryOrder` を publish する（`payload.staff_message`）
+- audience が STAFF を含むスタッフメッセージ（誘導情報共有と報告を含む）は、送信時に `realtime-delivery` トピックへ `DeliveryOrder` を publish する（`payload.staff_message`）
   宛先は接続状態が開のイベントのスタッフ全員で、送信者も含む。宛先がいなければ publish しない。接続状態が閉のスタッフへの通知（SendPush）は送らない
   メッセージの保存と同じトランザクションで outbox に積む
   取り下げは `realtime-delivery` へ publish しない。スタッフアプリは次に一覧を取り直したときに取り下げを反映する
@@ -415,6 +438,11 @@ message DigestEntry {
   組を誤った RequestProposalDelivery は、宛先のスタッフが見つからず、どこにも配送しない
 - スタッフメッセージはイベント全体へ送る。宛先のスタッフを絞るスレッドと個別の会話、返信、送信後の編集は持たない。訂正するときは取り下げてから送り直す
 - スタッフメッセージの本文は前後の空白を除いて 1 文字以上 2000 文字以下とする（文字数は Unicode のコードポイントで数える）。満たさない要求は `invalid_argument` を返す
+- スタッフメッセージの種類（`kind`）は、SendStaffMessage で送ったものが NORMAL、ShareGuidanceInfo で送ったものが GUIDANCE_INFO、SendStaffReport で送ったものが REPORT である（ADR-0165）
+  誘導情報共有と報告の audience は STAFF に固定する
+- 報告（SendStaffReport）は優先度（`priority`）を必須とする。UNSPECIFIED の要求は `invalid_argument` を返す
+  報告は表題を持たず、本文の 1 行目を表題として扱う。本文の文字数の制限はほかのスタッフメッセージと同じである
+  報告の保存、ListStaffMessages での返却、取り下げ、`realtime-delivery` での配信は、ほかのスタッフ宛てのメッセージと同じに扱う
 - 取り下げ（RevokeStaffMessage）は、`events.operate` を持つスタッフなら送信者でなくてもできる。誤送や不要になった案内を、送信者が不在でも撤回できるようにするためである
 - ListStaffMessages の audience による絞り込みは次のとおりとする。並びは送信時刻の古い順
   STAFF はスタッフ宛てと両方宛て、GUEST はゲスト宛てと両方宛て、BOTH は両方宛てだけ、UNSPECIFIED はすべてを返す
