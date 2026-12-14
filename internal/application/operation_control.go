@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	operationv1 "github.com/pj-hoakari/tolo-operation/gen/tolo/operation/v1"
 	"github.com/pj-hoakari/tolo-operation/internal/domain"
 	"github.com/pj-hoakari/tolo-operation/internal/repository"
 )
@@ -39,11 +40,26 @@ type OperationControlUseCases interface {
 
 type OperationControlService struct {
 	reassignments repository.ReassignmentRepository
+	states        repository.ConnectionStateRepository
+	outbox        repository.OutboxRepository
+	transactions  repository.Transactor
 	now           func() time.Time
 }
 
-func NewOperationControlService(reassignments repository.ReassignmentRepository, now func() time.Time) *OperationControlService {
-	return &OperationControlService{reassignments: reassignments, now: now}
+func NewOperationControlService(
+	reassignments repository.ReassignmentRepository,
+	states repository.ConnectionStateRepository,
+	outbox repository.OutboxRepository,
+	transactions repository.Transactor,
+	now func() time.Time,
+) *OperationControlService {
+	return &OperationControlService{
+		reassignments: reassignments,
+		states:        states,
+		outbox:        outbox,
+		transactions:  transactions,
+		now:           now,
+	}
 }
 
 func (s *OperationControlService) DirectReassignment(ctx context.Context, input DirectReassignmentInput) (domain.Reassignment, error) {
@@ -62,8 +78,15 @@ func (s *OperationControlService) DirectReassignment(ctx context.Context, input 
 		return domain.Reassignment{}, err
 	}
 
-	if err := s.reassignments.Create(ctx, reassignment); err != nil {
-		return domain.Reassignment{}, fmt.Errorf("create reassignment: %w", err)
+	err = s.transactions.WithinTransaction(ctx, func(ctx context.Context) error {
+		if err := s.reassignments.Create(ctx, reassignment); err != nil {
+			return fmt.Errorf("create reassignment: %w", err)
+		}
+
+		return s.deliver(ctx, reassignment)
+	})
+	if err != nil {
+		return domain.Reassignment{}, err
 	}
 
 	return reassignment, nil
@@ -94,11 +117,53 @@ func (s *OperationControlService) ApplyReassignment(ctx context.Context, input A
 		return applied, nil
 	}
 
-	if err := s.reassignments.SaveStatus(ctx, applied); err != nil {
-		return domain.Reassignment{}, fmt.Errorf("save reassignment: %w", err)
+	err = s.transactions.WithinTransaction(ctx, func(ctx context.Context) error {
+		if err := s.reassignments.SaveStatus(ctx, applied); err != nil {
+			return fmt.Errorf("save reassignment: %w", err)
+		}
+
+		return s.deliver(ctx, applied)
+	})
+	if err != nil {
+		return domain.Reassignment{}, err
 	}
 
 	return applied, nil
+}
+
+func (s *OperationControlService) deliver(ctx context.Context, reassignment domain.Reassignment) error {
+	states, err := s.states.ListByEvent(ctx, reassignment.TenantPublicID, reassignment.EventID)
+	if err != nil {
+		return fmt.Errorf("list connection states: %w", err)
+	}
+
+	recipients := domain.RouteDelivery(domain.SelectRecipients(states), states).Realtime
+	if len(recipients) == 0 {
+		return nil
+	}
+
+	deliveryID, err := domain.NewDeliveryID()
+	if err != nil {
+		return err
+	}
+
+	message, err := domain.NewOutboxMessage(domain.TopicRealtimeDelivery, reassignment.EventID, &operationv1.DeliveryOrder{
+		DeliveryId:       string(deliveryID),
+		EventId:          reassignment.EventID,
+		RecipientUserIds: recipients,
+		Payload: &operationv1.DeliveryPayload{Kind: &operationv1.DeliveryPayload_Reassignment{
+			Reassignment: domain.NewProtoReassignment(reassignment),
+		}},
+	})
+	if err != nil {
+		return err
+	}
+
+	if err := s.outbox.Enqueue(ctx, message); err != nil {
+		return fmt.Errorf("enqueue %s: %w", message.Topic, err)
+	}
+
+	return nil
 }
 
 func (s *OperationControlService) ListReassignments(ctx context.Context, input ListReassignmentsInput) ([]domain.Reassignment, error) {

@@ -1655,6 +1655,7 @@ type DeliveryPayload struct {
 	//	*DeliveryPayload_FlowProposals
 	//	*DeliveryPayload_LineGuidance
 	//	*DeliveryPayload_StaffMessage
+	//	*DeliveryPayload_Reassignment
 	Kind          isDeliveryPayload_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1724,6 +1725,15 @@ func (x *DeliveryPayload) GetStaffMessage() *StaffMessage {
 	return nil
 }
 
+func (x *DeliveryPayload) GetReassignment() *Reassignment {
+	if x != nil {
+		if x, ok := x.Kind.(*DeliveryPayload_Reassignment); ok {
+			return x.Reassignment
+		}
+	}
+	return nil
+}
+
 type isDeliveryPayload_Kind interface {
 	isDeliveryPayload_Kind()
 }
@@ -1740,11 +1750,17 @@ type DeliveryPayload_StaffMessage struct {
 	StaffMessage *StaffMessage `protobuf:"bytes,3,opt,name=staff_message,json=staffMessage,proto3,oneof"`
 }
 
+type DeliveryPayload_Reassignment struct {
+	Reassignment *Reassignment `protobuf:"bytes,4,opt,name=reassignment,proto3,oneof"`
+}
+
 func (*DeliveryPayload_FlowProposals) isDeliveryPayload_Kind() {}
 
 func (*DeliveryPayload_LineGuidance) isDeliveryPayload_Kind() {}
 
 func (*DeliveryPayload_StaffMessage) isDeliveryPayload_Kind() {}
+
+func (*DeliveryPayload_Reassignment) isDeliveryPayload_Kind() {}
 
 type GuestMessagesUpdate struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
@@ -3282,11 +3298,12 @@ const file_tolo_operation_v1_operation_proto_rawDesc = "" +
 	"deliveryId\x12\x19\n" +
 	"\bevent_id\x18\x02 \x01(\tR\aeventId\x12,\n" +
 	"\x12recipient_user_ids\x18\x03 \x03(\tR\x10recipientUserIds\x12<\n" +
-	"\apayload\x18\x04 \x01(\v2\".tolo.operation.v1.DeliveryPayloadR\apayload\"\xf4\x01\n" +
+	"\apayload\x18\x04 \x01(\v2\".tolo.operation.v1.DeliveryPayloadR\apayload\"\xbb\x02\n" +
 	"\x0fDeliveryPayload\x12I\n" +
 	"\x0eflow_proposals\x18\x01 \x01(\v2 .tolo.operation.v1.FlowProposalsH\x00R\rflowProposals\x12F\n" +
 	"\rline_guidance\x18\x02 \x01(\v2\x1f.tolo.operation.v1.LineGuidanceH\x00R\flineGuidance\x12F\n" +
-	"\rstaff_message\x18\x03 \x01(\v2\x1f.tolo.operation.v1.StaffMessageH\x00R\fstaffMessageB\x06\n" +
+	"\rstaff_message\x18\x03 \x01(\v2\x1f.tolo.operation.v1.StaffMessageH\x00R\fstaffMessage\x12E\n" +
+	"\freassignment\x18\x04 \x01(\v2\x1f.tolo.operation.v1.ReassignmentH\x00R\freassignmentB\x06\n" +
 	"\x04kind\"\x9b\x01\n" +
 	"\x13GuestMessagesUpdate\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x129\n" +
@@ -3557,63 +3574,64 @@ var file_tolo_operation_v1_operation_proto_depIdxs = []int32{
 	29, // 13: tolo.operation.v1.DeliveryPayload.flow_proposals:type_name -> tolo.operation.v1.FlowProposals
 	35, // 14: tolo.operation.v1.DeliveryPayload.line_guidance:type_name -> tolo.operation.v1.LineGuidance
 	9,  // 15: tolo.operation.v1.DeliveryPayload.staff_message:type_name -> tolo.operation.v1.StaffMessage
-	28, // 16: tolo.operation.v1.GuestMessagesUpdate.upserts:type_name -> tolo.operation.v1.GuestMessage
-	49, // 17: tolo.operation.v1.GuestMessage.sent_at:type_name -> google.protobuf.Timestamp
-	30, // 18: tolo.operation.v1.FlowProposals.route_importances:type_name -> tolo.operation.v1.RouteImportance
-	31, // 19: tolo.operation.v1.FlowProposals.direction_proposals:type_name -> tolo.operation.v1.DirectionProposal
-	32, // 20: tolo.operation.v1.FlowProposals.restriction_proposals:type_name -> tolo.operation.v1.RestrictionProposal
-	33, // 21: tolo.operation.v1.FlowProposals.detour_proposals:type_name -> tolo.operation.v1.DetourProposal
-	34, // 22: tolo.operation.v1.FlowProposals.boundary_controls:type_name -> tolo.operation.v1.BoundaryControlProposal
-	49, // 23: tolo.operation.v1.FlowProposals.solved_at:type_name -> google.protobuf.Timestamp
-	2,  // 24: tolo.operation.v1.RouteImportance.direction:type_name -> tolo.operation.v1.RouteDirection
-	2,  // 25: tolo.operation.v1.DirectionProposal.proposed_direction:type_name -> tolo.operation.v1.RouteDirection
-	3,  // 26: tolo.operation.v1.DirectionProposal.change:type_name -> tolo.operation.v1.DirectionChange
-	4,  // 27: tolo.operation.v1.RestrictionProposal.action:type_name -> tolo.operation.v1.RestrictionAction
-	5,  // 28: tolo.operation.v1.RestrictionProposal.reason:type_name -> tolo.operation.v1.RestrictionReason
-	6,  // 29: tolo.operation.v1.BoundaryControlProposal.action:type_name -> tolo.operation.v1.BoundaryAction
-	36, // 30: tolo.operation.v1.LineGuidance.queues:type_name -> tolo.operation.v1.QueueSummary
-	37, // 31: tolo.operation.v1.LineGuidance.changes:type_name -> tolo.operation.v1.QueueChange
-	38, // 32: tolo.operation.v1.LineGuidance.recommendations:type_name -> tolo.operation.v1.GateRecommendation
-	39, // 33: tolo.operation.v1.LineGuidance.availability:type_name -> tolo.operation.v1.GateAvailability
-	40, // 34: tolo.operation.v1.LineGuidance.shape_proposals:type_name -> tolo.operation.v1.QueueShapeProposal
-	7,  // 35: tolo.operation.v1.QueueChange.kind:type_name -> tolo.operation.v1.QueueChangeKind
-	41, // 36: tolo.operation.v1.QueueShapeProposal.lane_changes:type_name -> tolo.operation.v1.LaneChange
-	8,  // 37: tolo.operation.v1.LaneChange.action:type_name -> tolo.operation.v1.LaneAction
-	43, // 38: tolo.operation.v1.FeedbackValues.entries:type_name -> tolo.operation.v1.FeedbackEntry
-	49, // 39: tolo.operation.v1.FeedbackValues.computed_at:type_name -> google.protobuf.Timestamp
-	49, // 40: tolo.operation.v1.UpdateConnectionStateRequest.at:type_name -> google.protobuf.Timestamp
-	49, // 41: tolo.operation.v1.GetHistoryDigestRequest.from:type_name -> google.protobuf.Timestamp
-	49, // 42: tolo.operation.v1.GetHistoryDigestRequest.to:type_name -> google.protobuf.Timestamp
-	49, // 43: tolo.operation.v1.HistoryDigest.from:type_name -> google.protobuf.Timestamp
-	49, // 44: tolo.operation.v1.HistoryDigest.to:type_name -> google.protobuf.Timestamp
-	48, // 45: tolo.operation.v1.HistoryDigest.entries:type_name -> tolo.operation.v1.DigestEntry
-	10, // 46: tolo.operation.v1.StaffCommunicationService.SendStaffMessage:input_type -> tolo.operation.v1.SendStaffMessageRequest
-	11, // 47: tolo.operation.v1.StaffCommunicationService.RevokeStaffMessage:input_type -> tolo.operation.v1.RevokeStaffMessageRequest
-	13, // 48: tolo.operation.v1.StaffCommunicationService.ShareGuidanceInfo:input_type -> tolo.operation.v1.ShareGuidanceInfoRequest
-	14, // 49: tolo.operation.v1.StaffCommunicationService.ListStaffMessages:input_type -> tolo.operation.v1.ListStaffMessagesRequest
-	17, // 50: tolo.operation.v1.OperationControlService.DirectReassignment:input_type -> tolo.operation.v1.DirectReassignmentRequest
-	18, // 51: tolo.operation.v1.OperationControlService.ApplyReassignment:input_type -> tolo.operation.v1.ApplyReassignmentRequest
-	19, // 52: tolo.operation.v1.OperationControlService.ListReassignments:input_type -> tolo.operation.v1.ListReassignmentsRequest
-	21, // 53: tolo.operation.v1.DeliveryCoordinationService.RequestProposalDelivery:input_type -> tolo.operation.v1.RequestProposalDeliveryRequest
-	23, // 54: tolo.operation.v1.DeliveryCoordinationService.RecordFeedbackValues:input_type -> tolo.operation.v1.RecordFeedbackValuesRequest
-	44, // 55: tolo.operation.v1.DeliveryCoordinationService.UpdateConnectionState:input_type -> tolo.operation.v1.UpdateConnectionStateRequest
-	46, // 56: tolo.operation.v1.DigestService.GetHistoryDigest:input_type -> tolo.operation.v1.GetHistoryDigestRequest
-	9,  // 57: tolo.operation.v1.StaffCommunicationService.SendStaffMessage:output_type -> tolo.operation.v1.StaffMessage
-	12, // 58: tolo.operation.v1.StaffCommunicationService.RevokeStaffMessage:output_type -> tolo.operation.v1.RevokeStaffMessageResponse
-	9,  // 59: tolo.operation.v1.StaffCommunicationService.ShareGuidanceInfo:output_type -> tolo.operation.v1.StaffMessage
-	15, // 60: tolo.operation.v1.StaffCommunicationService.ListStaffMessages:output_type -> tolo.operation.v1.ListStaffMessagesResponse
-	16, // 61: tolo.operation.v1.OperationControlService.DirectReassignment:output_type -> tolo.operation.v1.Reassignment
-	16, // 62: tolo.operation.v1.OperationControlService.ApplyReassignment:output_type -> tolo.operation.v1.Reassignment
-	20, // 63: tolo.operation.v1.OperationControlService.ListReassignments:output_type -> tolo.operation.v1.ListReassignmentsResponse
-	22, // 64: tolo.operation.v1.DeliveryCoordinationService.RequestProposalDelivery:output_type -> tolo.operation.v1.RequestProposalDeliveryResponse
-	24, // 65: tolo.operation.v1.DeliveryCoordinationService.RecordFeedbackValues:output_type -> tolo.operation.v1.RecordFeedbackValuesResponse
-	45, // 66: tolo.operation.v1.DeliveryCoordinationService.UpdateConnectionState:output_type -> tolo.operation.v1.UpdateConnectionStateResponse
-	47, // 67: tolo.operation.v1.DigestService.GetHistoryDigest:output_type -> tolo.operation.v1.HistoryDigest
-	57, // [57:68] is the sub-list for method output_type
-	46, // [46:57] is the sub-list for method input_type
-	46, // [46:46] is the sub-list for extension type_name
-	46, // [46:46] is the sub-list for extension extendee
-	0,  // [0:46] is the sub-list for field type_name
+	16, // 16: tolo.operation.v1.DeliveryPayload.reassignment:type_name -> tolo.operation.v1.Reassignment
+	28, // 17: tolo.operation.v1.GuestMessagesUpdate.upserts:type_name -> tolo.operation.v1.GuestMessage
+	49, // 18: tolo.operation.v1.GuestMessage.sent_at:type_name -> google.protobuf.Timestamp
+	30, // 19: tolo.operation.v1.FlowProposals.route_importances:type_name -> tolo.operation.v1.RouteImportance
+	31, // 20: tolo.operation.v1.FlowProposals.direction_proposals:type_name -> tolo.operation.v1.DirectionProposal
+	32, // 21: tolo.operation.v1.FlowProposals.restriction_proposals:type_name -> tolo.operation.v1.RestrictionProposal
+	33, // 22: tolo.operation.v1.FlowProposals.detour_proposals:type_name -> tolo.operation.v1.DetourProposal
+	34, // 23: tolo.operation.v1.FlowProposals.boundary_controls:type_name -> tolo.operation.v1.BoundaryControlProposal
+	49, // 24: tolo.operation.v1.FlowProposals.solved_at:type_name -> google.protobuf.Timestamp
+	2,  // 25: tolo.operation.v1.RouteImportance.direction:type_name -> tolo.operation.v1.RouteDirection
+	2,  // 26: tolo.operation.v1.DirectionProposal.proposed_direction:type_name -> tolo.operation.v1.RouteDirection
+	3,  // 27: tolo.operation.v1.DirectionProposal.change:type_name -> tolo.operation.v1.DirectionChange
+	4,  // 28: tolo.operation.v1.RestrictionProposal.action:type_name -> tolo.operation.v1.RestrictionAction
+	5,  // 29: tolo.operation.v1.RestrictionProposal.reason:type_name -> tolo.operation.v1.RestrictionReason
+	6,  // 30: tolo.operation.v1.BoundaryControlProposal.action:type_name -> tolo.operation.v1.BoundaryAction
+	36, // 31: tolo.operation.v1.LineGuidance.queues:type_name -> tolo.operation.v1.QueueSummary
+	37, // 32: tolo.operation.v1.LineGuidance.changes:type_name -> tolo.operation.v1.QueueChange
+	38, // 33: tolo.operation.v1.LineGuidance.recommendations:type_name -> tolo.operation.v1.GateRecommendation
+	39, // 34: tolo.operation.v1.LineGuidance.availability:type_name -> tolo.operation.v1.GateAvailability
+	40, // 35: tolo.operation.v1.LineGuidance.shape_proposals:type_name -> tolo.operation.v1.QueueShapeProposal
+	7,  // 36: tolo.operation.v1.QueueChange.kind:type_name -> tolo.operation.v1.QueueChangeKind
+	41, // 37: tolo.operation.v1.QueueShapeProposal.lane_changes:type_name -> tolo.operation.v1.LaneChange
+	8,  // 38: tolo.operation.v1.LaneChange.action:type_name -> tolo.operation.v1.LaneAction
+	43, // 39: tolo.operation.v1.FeedbackValues.entries:type_name -> tolo.operation.v1.FeedbackEntry
+	49, // 40: tolo.operation.v1.FeedbackValues.computed_at:type_name -> google.protobuf.Timestamp
+	49, // 41: tolo.operation.v1.UpdateConnectionStateRequest.at:type_name -> google.protobuf.Timestamp
+	49, // 42: tolo.operation.v1.GetHistoryDigestRequest.from:type_name -> google.protobuf.Timestamp
+	49, // 43: tolo.operation.v1.GetHistoryDigestRequest.to:type_name -> google.protobuf.Timestamp
+	49, // 44: tolo.operation.v1.HistoryDigest.from:type_name -> google.protobuf.Timestamp
+	49, // 45: tolo.operation.v1.HistoryDigest.to:type_name -> google.protobuf.Timestamp
+	48, // 46: tolo.operation.v1.HistoryDigest.entries:type_name -> tolo.operation.v1.DigestEntry
+	10, // 47: tolo.operation.v1.StaffCommunicationService.SendStaffMessage:input_type -> tolo.operation.v1.SendStaffMessageRequest
+	11, // 48: tolo.operation.v1.StaffCommunicationService.RevokeStaffMessage:input_type -> tolo.operation.v1.RevokeStaffMessageRequest
+	13, // 49: tolo.operation.v1.StaffCommunicationService.ShareGuidanceInfo:input_type -> tolo.operation.v1.ShareGuidanceInfoRequest
+	14, // 50: tolo.operation.v1.StaffCommunicationService.ListStaffMessages:input_type -> tolo.operation.v1.ListStaffMessagesRequest
+	17, // 51: tolo.operation.v1.OperationControlService.DirectReassignment:input_type -> tolo.operation.v1.DirectReassignmentRequest
+	18, // 52: tolo.operation.v1.OperationControlService.ApplyReassignment:input_type -> tolo.operation.v1.ApplyReassignmentRequest
+	19, // 53: tolo.operation.v1.OperationControlService.ListReassignments:input_type -> tolo.operation.v1.ListReassignmentsRequest
+	21, // 54: tolo.operation.v1.DeliveryCoordinationService.RequestProposalDelivery:input_type -> tolo.operation.v1.RequestProposalDeliveryRequest
+	23, // 55: tolo.operation.v1.DeliveryCoordinationService.RecordFeedbackValues:input_type -> tolo.operation.v1.RecordFeedbackValuesRequest
+	44, // 56: tolo.operation.v1.DeliveryCoordinationService.UpdateConnectionState:input_type -> tolo.operation.v1.UpdateConnectionStateRequest
+	46, // 57: tolo.operation.v1.DigestService.GetHistoryDigest:input_type -> tolo.operation.v1.GetHistoryDigestRequest
+	9,  // 58: tolo.operation.v1.StaffCommunicationService.SendStaffMessage:output_type -> tolo.operation.v1.StaffMessage
+	12, // 59: tolo.operation.v1.StaffCommunicationService.RevokeStaffMessage:output_type -> tolo.operation.v1.RevokeStaffMessageResponse
+	9,  // 60: tolo.operation.v1.StaffCommunicationService.ShareGuidanceInfo:output_type -> tolo.operation.v1.StaffMessage
+	15, // 61: tolo.operation.v1.StaffCommunicationService.ListStaffMessages:output_type -> tolo.operation.v1.ListStaffMessagesResponse
+	16, // 62: tolo.operation.v1.OperationControlService.DirectReassignment:output_type -> tolo.operation.v1.Reassignment
+	16, // 63: tolo.operation.v1.OperationControlService.ApplyReassignment:output_type -> tolo.operation.v1.Reassignment
+	20, // 64: tolo.operation.v1.OperationControlService.ListReassignments:output_type -> tolo.operation.v1.ListReassignmentsResponse
+	22, // 65: tolo.operation.v1.DeliveryCoordinationService.RequestProposalDelivery:output_type -> tolo.operation.v1.RequestProposalDeliveryResponse
+	24, // 66: tolo.operation.v1.DeliveryCoordinationService.RecordFeedbackValues:output_type -> tolo.operation.v1.RecordFeedbackValuesResponse
+	45, // 67: tolo.operation.v1.DeliveryCoordinationService.UpdateConnectionState:output_type -> tolo.operation.v1.UpdateConnectionStateResponse
+	47, // 68: tolo.operation.v1.DigestService.GetHistoryDigest:output_type -> tolo.operation.v1.HistoryDigest
+	58, // [58:69] is the sub-list for method output_type
+	47, // [47:58] is the sub-list for method input_type
+	47, // [47:47] is the sub-list for extension type_name
+	47, // [47:47] is the sub-list for extension extendee
+	0,  // [0:47] is the sub-list for field type_name
 }
 
 func init() { file_tolo_operation_v1_operation_proto_init() }
@@ -3639,6 +3657,7 @@ func file_tolo_operation_v1_operation_proto_init() {
 		(*DeliveryPayload_FlowProposals)(nil),
 		(*DeliveryPayload_LineGuidance)(nil),
 		(*DeliveryPayload_StaffMessage)(nil),
+		(*DeliveryPayload_Reassignment)(nil),
 	}
 	file_tolo_operation_v1_operation_proto_msgTypes[21].OneofWrappers = []any{}
 	file_tolo_operation_v1_operation_proto_msgTypes[23].OneofWrappers = []any{}

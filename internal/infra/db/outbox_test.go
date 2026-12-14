@@ -14,6 +14,7 @@ import (
 	operationv1 "github.com/pj-hoakari/tolo-operation/gen/tolo/operation/v1"
 	"github.com/pj-hoakari/tolo-operation/internal/application"
 	"github.com/pj-hoakari/tolo-operation/internal/domain"
+	"github.com/pj-hoakari/tolo-operation/internal/repository"
 )
 
 var errInjected = errors.New("injected failure")
@@ -291,5 +292,52 @@ func TestRevokeStaffMessageEnqueuesTheRevocationOnceAndAtomically(t *testing.T) 
 	want := &operationv1.GuestMessagesUpdate{EventId: event, RevokedMessageIds: []string{string(message.ID)}}
 	if !proto.Equal(&payload, want) || rows[0].Topic != string(domain.TopicGuestMessages) {
 		t.Errorf("outbox row %s %v, want guest-messages %v", rows[0].Topic, &payload, want)
+	}
+}
+
+func TestDirectReassignmentKeepsTheReassignmentAndItsDeliveryAtomic(t *testing.T) {
+	reassignments := NewPostgresReassignmentRepository(testDB)
+	states := NewPostgresConnectionStateRepository(testDB)
+	outbox := NewPostgresOutboxRepository(testDB)
+	transactions := NewPostgresTransactor(testDB)
+	clock := func() time.Time { return baseTime }
+	tenant := "tenant-reassignment-atomic"
+
+	tests := []struct {
+		name     string
+		outbox   repository.OutboxRepository
+		event    string
+		wantRows int
+	}{
+		{"a failed enqueue leaves no reassignment", failingOutbox{outbox}, "event-reassignment-failed-enqueue", 0},
+		{"a successful direction keeps both", outbox, "event-reassignment-delivered", 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := states.Save(context.Background(), domain.ConnectionState{
+				TenantPublicID: tenant, EventID: tt.event, UserID: "staff-2", DeviceID: "phone", Connected: true, At: baseTime,
+			}); err != nil {
+				t.Fatalf("Save connection state: %v", err)
+			}
+
+			service := application.NewOperationControlService(reassignments, states, tt.outbox, transactions, clock)
+
+			_, err := service.DirectReassignment(staffContext(tenant, tt.event), application.DirectReassignmentInput{
+				TenantID: tenant, EventID: tt.event, StaffUserID: "staff-2", TargetKind: domain.TargetGatePoint, TargetID: "gate-1",
+			})
+			if wantErr := tt.wantRows == 0; (err != nil) != wantErr {
+				t.Fatalf("DirectReassignment error = %v, want error %v", err, wantErr)
+			}
+
+			current, err := reassignments.ListCurrent(context.Background(), tenant, tt.event)
+			if err != nil {
+				t.Fatalf("ListCurrent: %v", err)
+			}
+
+			if rows := outboxRowsFor(t, tt.event); len(rows) != tt.wantRows || len(current) != tt.wantRows {
+				t.Errorf("outbox rows = %d, reassignments = %d, want %d of each", len(rows), len(current), tt.wantRows)
+			}
+		})
 	}
 }
