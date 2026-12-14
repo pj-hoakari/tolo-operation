@@ -31,6 +31,7 @@ type staffMessageRow struct {
 	Audience        string    `db:"audience"`
 	Body            string    `db:"body"`
 	RelatedRouteIDs []byte    `db:"related_route_ids"`
+	Priority        string    `db:"priority"`
 	SentAt          time.Time `db:"sent_at"`
 }
 
@@ -42,10 +43,10 @@ func (r *PostgresStaffMessageRepository) Create(ctx context.Context, message dom
 
 	_, err = Executor(ctx, r.db).ExecContext(ctx, `
 		INSERT INTO staff_messages
-			(message_id, tenant_public_id, event_id, sender_user_id, kind, audience, body, related_route_ids, sent_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+			(message_id, tenant_public_id, event_id, sender_user_id, kind, audience, body, related_route_ids, priority, sent_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, ''), $10)`,
 		string(message.ID), message.TenantPublicID, message.EventID, message.SenderUserID,
-		string(message.Kind), string(message.Audience), message.Body, routeIDs, message.SentAt)
+		string(message.Kind), string(message.Audience), message.Body, routeIDs, string(message.Priority), message.SentAt)
 	if err != nil {
 		return fmt.Errorf("insert staff message: %w", err)
 	}
@@ -103,7 +104,8 @@ func (r *PostgresStaffMessageRepository) ListActive(
 	var rows []staffMessageRow
 
 	err := sqlx.SelectContext(ctx, Executor(ctx, r.db), &rows, `
-		SELECT message_id, tenant_public_id, event_id, sender_user_id, kind, audience, body, related_route_ids, sent_at
+		SELECT message_id, tenant_public_id, event_id, sender_user_id, kind, audience, body, related_route_ids,
+			COALESCE(priority, '') AS priority, sent_at
 		FROM staff_messages
 		WHERE tenant_public_id = $1 AND event_id = $2 AND revoked_at IS NULL AND audience = ANY($3)
 		ORDER BY sent_at, id`, tenantPublicID, eventID, audienceValues)
@@ -123,6 +125,7 @@ func (r *PostgresStaffMessageRepository) ListActive(
 			Audience:        domain.Audience(row.Audience),
 			Body:            row.Body,
 			RelatedRouteIDs: nil,
+			Priority:        domain.ReportPriority(row.Priority),
 			SentAt:          row.SentAt,
 		}
 

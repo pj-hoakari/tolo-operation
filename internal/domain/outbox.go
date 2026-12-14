@@ -78,6 +78,33 @@ var protoAudiences = map[operationv1.Audience]Audience{
 	operationv1.Audience_AUDIENCE_BOTH:  AudienceBoth,
 }
 
+var protoMessageKinds = map[MessageKind]operationv1.StaffMessageKind{
+	MessageKindStaffMessage: operationv1.StaffMessageKind_STAFF_MESSAGE_KIND_NORMAL,
+	MessageKindGuidanceInfo: operationv1.StaffMessageKind_STAFF_MESSAGE_KIND_GUIDANCE_INFO,
+	MessageKindReport:       operationv1.StaffMessageKind_STAFF_MESSAGE_KIND_REPORT,
+}
+
+var protoReportPriorities = map[operationv1.ReportPriority]ReportPriority{
+	operationv1.ReportPriority_REPORT_PRIORITY_LOW:      ReportPriorityLow,
+	operationv1.ReportPriority_REPORT_PRIORITY_MEDIUM:   ReportPriorityMedium,
+	operationv1.ReportPriority_REPORT_PRIORITY_HIGH:     ReportPriorityHigh,
+	operationv1.ReportPriority_REPORT_PRIORITY_CRITICAL: ReportPriorityCritical,
+}
+
+func ReportPriorityFromProto(priority operationv1.ReportPriority) ReportPriority {
+	return protoReportPriorities[priority]
+}
+
+func (p ReportPriority) Proto() operationv1.ReportPriority {
+	for protoValue, domainValue := range protoReportPriorities {
+		if domainValue == p {
+			return protoValue
+		}
+	}
+
+	return operationv1.ReportPriority_REPORT_PRIORITY_UNSPECIFIED
+}
+
 func AudienceFromProto(audience operationv1.Audience) Audience {
 	return protoAudiences[audience]
 }
@@ -100,6 +127,8 @@ func (m StaffMessage) Proto() *operationv1.StaffMessage {
 		Audience:     m.Audience.Proto(),
 		Body:         m.Body,
 		SentAt:       timestamppb.New(m.SentAt),
+		Kind:         protoMessageKinds[m.Kind],
+		Priority:     m.Priority.Proto(),
 	}
 }
 

@@ -39,6 +39,13 @@ type ShareGuidanceInfoInput struct {
 	RelatedRouteIDs []string
 }
 
+type SendStaffReportInput struct {
+	TenantID string
+	EventID  string
+	Body     string
+	Priority domain.ReportPriority
+}
+
 type ListStaffMessagesInput struct {
 	TenantID string
 	EventID  string
@@ -49,6 +56,7 @@ type StaffCommunicationUseCases interface {
 	SendStaffMessage(ctx context.Context, input SendStaffMessageInput) (domain.StaffMessage, error)
 	RevokeStaffMessage(ctx context.Context, input RevokeStaffMessageInput) error
 	ShareGuidanceInfo(ctx context.Context, input ShareGuidanceInfoInput) (domain.StaffMessage, error)
+	SendStaffReport(ctx context.Context, input SendStaffReportInput) (domain.StaffMessage, error)
 	ListStaffMessages(ctx context.Context, input ListStaffMessagesInput) ([]domain.StaffMessage, error)
 }
 
@@ -105,6 +113,29 @@ func (s *StaffCommunicationService) ShareGuidanceInfo(ctx context.Context, input
 	}
 
 	message, err := domain.NewGuidanceInfo(tenantPublicID, eventID, senderUserID, input.Body, input.RelatedRouteIDs, s.now())
+	if err != nil {
+		return domain.StaffMessage{}, err
+	}
+
+	if err := s.create(ctx, message); err != nil {
+		return domain.StaffMessage{}, err
+	}
+
+	return message, nil
+}
+
+func (s *StaffCommunicationService) SendStaffReport(ctx context.Context, input SendStaffReportInput) (domain.StaffMessage, error) {
+	tenantPublicID, eventID, err := requestScope(ctx, input.TenantID, input.EventID)
+	if err != nil {
+		return domain.StaffMessage{}, err
+	}
+
+	senderUserID, err := subject(ctx)
+	if err != nil {
+		return domain.StaffMessage{}, err
+	}
+
+	message, err := domain.NewStaffReport(tenantPublicID, eventID, senderUserID, input.Body, input.Priority, s.now())
 	if err != nil {
 		return domain.StaffMessage{}, err
 	}

@@ -2,6 +2,7 @@ package domain
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -13,6 +14,7 @@ var (
 	ErrBodyRequired     = errors.New("body is required")
 	ErrBodyTooLong      = errors.New("body is too long")
 	ErrRouteIDRequired  = errors.New("related route ID is required")
+	ErrPriorityRequired = errors.New("report priority is required")
 )
 
 const MaxBodyLength = 2000
@@ -63,7 +65,19 @@ type MessageKind string
 const (
 	MessageKindStaffMessage MessageKind = "staff_message"
 	MessageKindGuidanceInfo MessageKind = "guidance_info"
+	MessageKindReport       MessageKind = "report"
 )
+
+type ReportPriority string
+
+const (
+	ReportPriorityLow      ReportPriority = "low"
+	ReportPriorityMedium   ReportPriority = "medium"
+	ReportPriorityHigh     ReportPriority = "high"
+	ReportPriorityCritical ReportPriority = "critical"
+)
+
+var reportPriorities = []ReportPriority{ReportPriorityLow, ReportPriorityMedium, ReportPriorityHigh, ReportPriorityCritical}
 
 type StaffMessage struct {
 	ID              MessageID
@@ -74,6 +88,7 @@ type StaffMessage struct {
 	Audience        Audience
 	Body            string
 	RelatedRouteIDs []string
+	Priority        ReportPriority
 	SentAt          time.Time
 }
 
@@ -82,7 +97,7 @@ func NewStaffMessage(tenantPublicID, eventID, senderUserID string, audience Audi
 		return StaffMessage{}, ErrAudienceRequired
 	}
 
-	return newStaffMessage(tenantPublicID, eventID, senderUserID, MessageKindStaffMessage, audience, body, []string{}, sentAt)
+	return newStaffMessage(tenantPublicID, eventID, senderUserID, MessageKindStaffMessage, audience, body, []string{}, "", sentAt)
 }
 
 func NewGuidanceInfo(tenantPublicID, eventID, senderUserID, body string, relatedRouteIDs []string, sentAt time.Time) (StaffMessage, error) {
@@ -97,7 +112,15 @@ func NewGuidanceInfo(tenantPublicID, eventID, senderUserID, body string, related
 		routeIDs = append(routeIDs, routeID)
 	}
 
-	return newStaffMessage(tenantPublicID, eventID, senderUserID, MessageKindGuidanceInfo, AudienceStaff, body, routeIDs, sentAt)
+	return newStaffMessage(tenantPublicID, eventID, senderUserID, MessageKindGuidanceInfo, AudienceStaff, body, routeIDs, "", sentAt)
+}
+
+func NewStaffReport(tenantPublicID, eventID, senderUserID, body string, priority ReportPriority, sentAt time.Time) (StaffMessage, error) {
+	if !slices.Contains(reportPriorities, priority) {
+		return StaffMessage{}, ErrPriorityRequired
+	}
+
+	return newStaffMessage(tenantPublicID, eventID, senderUserID, MessageKindReport, AudienceStaff, body, []string{}, priority, sentAt)
 }
 
 func newStaffMessage(
@@ -106,6 +129,7 @@ func newStaffMessage(
 	audience Audience,
 	body string,
 	relatedRouteIDs []string,
+	priority ReportPriority,
 	sentAt time.Time,
 ) (StaffMessage, error) {
 	tenantPublicID, eventID, err := requireScope(tenantPublicID, eventID)
@@ -141,6 +165,7 @@ func newStaffMessage(
 		Audience:        audience,
 		Body:            body,
 		RelatedRouteIDs: relatedRouteIDs,
+		Priority:        priority,
 		SentAt:          sentAt,
 	}, nil
 }

@@ -29,6 +29,7 @@ var clientErrors = []struct {
 	{domain.ErrBodyRequired, connectrpc.CodeInvalidArgument, "body is required"},
 	{domain.ErrBodyTooLong, connectrpc.CodeInvalidArgument, "body must be at most 2000 characters"},
 	{domain.ErrRouteIDRequired, connectrpc.CodeInvalidArgument, "related_route_ids must not contain an empty ID"},
+	{domain.ErrPriorityRequired, connectrpc.CodeInvalidArgument, "priority is required"},
 	{domain.ErrStaffRequired, connectrpc.CodeInvalidArgument, "staff_user_id is required"},
 	{domain.ErrTargetRequired, connectrpc.CodeInvalidArgument, "target is required"},
 	{domain.ErrTargetIDRequired, connectrpc.CodeInvalidArgument, "target ID is required"},

@@ -48,23 +48,33 @@ func TestCreatingAStaffMessagePublishesItToItsAudiences(t *testing.T) {
 
 	tests := []struct {
 		name          string
-		guidance      bool
+		kind          domain.MessageKind
 		audience      domain.Audience
 		connected     map[string]bool
 		wantTopics    []domain.Topic
 		wantAudience  operationv1.Audience
 		wantRecipient []string
+		wantKind      operationv1.StaffMessageKind
+		wantPriority  operationv1.ReportPriority
 	}{
-		{"a staff message", false, domain.AudienceStaff, someoneConnected,
-			[]domain.Topic{domain.TopicRealtimeDelivery}, operationv1.Audience_AUDIENCE_STAFF, []string{"staff-a", testSubject}},
-		{"a message for both", false, domain.AudienceBoth, someoneConnected,
-			[]domain.Topic{domain.TopicGuestMessages, domain.TopicRealtimeDelivery}, operationv1.Audience_AUDIENCE_BOTH, []string{"staff-a", testSubject}},
-		{"a guest message", false, domain.AudienceGuest, someoneConnected,
-			[]domain.Topic{domain.TopicGuestMessages}, operationv1.Audience_AUDIENCE_GUEST, nil},
-		{"a staff message with no staff connected", false, domain.AudienceStaff, nobodyConnected,
-			nil, operationv1.Audience_AUDIENCE_STAFF, nil},
-		{"guidance info", true, domain.AudienceStaff, someoneConnected,
-			[]domain.Topic{domain.TopicRealtimeDelivery}, operationv1.Audience_AUDIENCE_STAFF, []string{"staff-a", testSubject}},
+		{"a staff message", domain.MessageKindStaffMessage, domain.AudienceStaff, someoneConnected,
+			[]domain.Topic{domain.TopicRealtimeDelivery}, operationv1.Audience_AUDIENCE_STAFF, []string{"staff-a", testSubject},
+			operationv1.StaffMessageKind_STAFF_MESSAGE_KIND_NORMAL, operationv1.ReportPriority_REPORT_PRIORITY_UNSPECIFIED},
+		{"a message for both", domain.MessageKindStaffMessage, domain.AudienceBoth, someoneConnected,
+			[]domain.Topic{domain.TopicGuestMessages, domain.TopicRealtimeDelivery}, operationv1.Audience_AUDIENCE_BOTH, []string{"staff-a", testSubject},
+			operationv1.StaffMessageKind_STAFF_MESSAGE_KIND_NORMAL, operationv1.ReportPriority_REPORT_PRIORITY_UNSPECIFIED},
+		{"a guest message", domain.MessageKindStaffMessage, domain.AudienceGuest, someoneConnected,
+			[]domain.Topic{domain.TopicGuestMessages}, operationv1.Audience_AUDIENCE_GUEST, nil,
+			operationv1.StaffMessageKind_STAFF_MESSAGE_KIND_NORMAL, operationv1.ReportPriority_REPORT_PRIORITY_UNSPECIFIED},
+		{"a staff message with no staff connected", domain.MessageKindStaffMessage, domain.AudienceStaff, nobodyConnected,
+			nil, operationv1.Audience_AUDIENCE_STAFF, nil,
+			operationv1.StaffMessageKind_STAFF_MESSAGE_KIND_NORMAL, operationv1.ReportPriority_REPORT_PRIORITY_UNSPECIFIED},
+		{"guidance info", domain.MessageKindGuidanceInfo, domain.AudienceStaff, someoneConnected,
+			[]domain.Topic{domain.TopicRealtimeDelivery}, operationv1.Audience_AUDIENCE_STAFF, []string{"staff-a", testSubject},
+			operationv1.StaffMessageKind_STAFF_MESSAGE_KIND_GUIDANCE_INFO, operationv1.ReportPriority_REPORT_PRIORITY_UNSPECIFIED},
+		{"a report", domain.MessageKindReport, domain.AudienceStaff, someoneConnected,
+			[]domain.Topic{domain.TopicRealtimeDelivery}, operationv1.Audience_AUDIENCE_STAFF, []string{"staff-a", testSubject},
+			operationv1.StaffMessageKind_STAFF_MESSAGE_KIND_REPORT, operationv1.ReportPriority_REPORT_PRIORITY_HIGH},
 	}
 
 	for _, tt := range tests {
@@ -102,13 +112,22 @@ func TestCreatingAStaffMessagePublishesItToItsAudiences(t *testing.T) {
 			ctx := withEventToken(testEventPublicID)
 
 			var err error
-			if tt.guidance {
+
+			switch tt.kind {
+			case domain.MessageKindGuidanceInfo:
 				_, err = service.ShareGuidanceInfo(ctx, application.ShareGuidanceInfoInput{
 					TenantID: testTenantPublicID,
 					EventID:  testEventPublicID,
 					Body:     " gate B is open ",
 				})
-			} else {
+			case domain.MessageKindReport:
+				_, err = service.SendStaffReport(ctx, application.SendStaffReportInput{
+					TenantID: testTenantPublicID,
+					EventID:  testEventPublicID,
+					Body:     " gate B is open ",
+					Priority: domain.ReportPriorityHigh,
+				})
+			case domain.MessageKindStaffMessage:
 				_, err = service.SendStaffMessage(ctx, application.SendStaffMessageInput{
 					TenantID: testTenantPublicID,
 					EventID:  testEventPublicID,
@@ -165,6 +184,8 @@ func TestCreatingAStaffMessagePublishesItToItsAudiences(t *testing.T) {
 							Audience:     tt.wantAudience,
 							Body:         "gate B is open",
 							SentAt:       timestamppb.New(testNow),
+							Kind:         tt.wantKind,
+							Priority:     tt.wantPriority,
 						}}},
 					}
 					if !proto.Equal(got, want) {

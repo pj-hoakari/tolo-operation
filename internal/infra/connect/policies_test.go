@@ -21,6 +21,7 @@ func TestGeneratedPoliciesMatchTheSpecification(t *testing.T) {
 		operationv1connect.StaffCommunicationServiceSendStaffMessageProcedure:   eventAccess("events.operate"),
 		operationv1connect.StaffCommunicationServiceRevokeStaffMessageProcedure: eventAccess("events.operate"),
 		operationv1connect.StaffCommunicationServiceShareGuidanceInfoProcedure:  eventAccess("events.operate"),
+		operationv1connect.StaffCommunicationServiceSendStaffReportProcedure:    eventAccess("events.operate"),
 		operationv1connect.StaffCommunicationServiceListStaffMessagesProcedure: {
 			Level:          authz.LevelAuthenticated,
 			TokenUses:      []string{"event_access", "service"},

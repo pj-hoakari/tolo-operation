@@ -41,6 +41,9 @@ const (
 	// StaffCommunicationServiceShareGuidanceInfoProcedure is the procedure name of the
 	// StaffCommunicationService's ShareGuidanceInfo RPC.
 	StaffCommunicationServiceShareGuidanceInfoProcedure = "/tolo.operation.v1.StaffCommunicationService/ShareGuidanceInfo"
+	// StaffCommunicationServiceSendStaffReportProcedure is the procedure name of the
+	// StaffCommunicationService's SendStaffReport RPC.
+	StaffCommunicationServiceSendStaffReportProcedure = "/tolo.operation.v1.StaffCommunicationService/SendStaffReport"
 	// StaffCommunicationServiceListStaffMessagesProcedure is the procedure name of the
 	// StaffCommunicationService's ListStaffMessages RPC.
 	StaffCommunicationServiceListStaffMessagesProcedure = "/tolo.operation.v1.StaffCommunicationService/ListStaffMessages"
@@ -92,6 +95,13 @@ var (
 			Procedure:  StaffCommunicationServiceShareGuidanceInfoProcedure,
 		}
 	})
+	staffCommunicationServiceSendStaffReportSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tolo_operation_v1_operation_proto.Services().ByName("StaffCommunicationService").Methods().ByName("SendStaffReport"),
+			Procedure:  StaffCommunicationServiceSendStaffReportProcedure,
+		}
+	})
 	staffCommunicationServiceListStaffMessagesSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -107,6 +117,7 @@ type StaffCommunicationServiceClient interface {
 	SendStaffMessage(context.Context, *v1.SendStaffMessageRequest) (*v1.StaffMessage, error)
 	RevokeStaffMessage(context.Context, *v1.RevokeStaffMessageRequest) (*v1.RevokeStaffMessageResponse, error)
 	ShareGuidanceInfo(context.Context, *v1.ShareGuidanceInfoRequest) (*v1.StaffMessage, error)
+	SendStaffReport(context.Context, *v1.SendStaffReportRequest) (*v1.StaffMessage, error)
 	ListStaffMessages(context.Context, *v1.ListStaffMessagesRequest) (*v1.ListStaffMessagesResponse, error)
 }
 
@@ -123,6 +134,7 @@ type StaffCommunicationServiceHandler interface {
 	SendStaffMessage(context.Context, *v1.SendStaffMessageRequest) (*v1.StaffMessage, error)
 	RevokeStaffMessage(context.Context, *v1.RevokeStaffMessageRequest) (*v1.RevokeStaffMessageResponse, error)
 	ShareGuidanceInfo(context.Context, *v1.ShareGuidanceInfoRequest) (*v1.StaffMessage, error)
+	SendStaffReport(context.Context, *v1.SendStaffReportRequest) (*v1.StaffMessage, error)
 	ListStaffMessages(context.Context, *v1.ListStaffMessagesRequest) (*v1.ListStaffMessagesResponse, error)
 }
 
@@ -134,6 +146,7 @@ func RegisterStaffCommunicationServiceHandler(server *connect.Server, svc StaffC
 		connect.Method{Spec: staffCommunicationServiceSendStaffMessageSpec(), Handler: adapter.sendStaffMessage},
 		connect.Method{Spec: staffCommunicationServiceRevokeStaffMessageSpec(), Handler: adapter.revokeStaffMessage},
 		connect.Method{Spec: staffCommunicationServiceShareGuidanceInfoSpec(), Handler: adapter.shareGuidanceInfo},
+		connect.Method{Spec: staffCommunicationServiceSendStaffReportSpec(), Handler: adapter.sendStaffReport},
 		connect.Method{Spec: staffCommunicationServiceListStaffMessagesSpec(), Handler: adapter.listStaffMessages},
 	)
 }
@@ -151,6 +164,10 @@ func (UnimplementedStaffCommunicationServiceHandler) RevokeStaffMessage(context.
 
 func (UnimplementedStaffCommunicationServiceHandler) ShareGuidanceInfo(context.Context, *v1.ShareGuidanceInfoRequest) (*v1.StaffMessage, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.operation.v1.StaffCommunicationService.ShareGuidanceInfo is not implemented")
+}
+
+func (UnimplementedStaffCommunicationServiceHandler) SendStaffReport(context.Context, *v1.SendStaffReportRequest) (*v1.StaffMessage, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.operation.v1.StaffCommunicationService.SendStaffReport is not implemented")
 }
 
 func (UnimplementedStaffCommunicationServiceHandler) ListStaffMessages(context.Context, *v1.ListStaffMessagesRequest) (*v1.ListStaffMessagesResponse, error) {
@@ -180,6 +197,14 @@ func (c *staffCommunicationServiceClient) RevokeStaffMessage(ctx context.Context
 func (c *staffCommunicationServiceClient) ShareGuidanceInfo(ctx context.Context, req *v1.ShareGuidanceInfoRequest) (*v1.StaffMessage, error) {
 	var res v1.StaffMessage
 	if err := c.client.CallUnary(ctx, staffCommunicationServiceShareGuidanceInfoSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *staffCommunicationServiceClient) SendStaffReport(ctx context.Context, req *v1.SendStaffReportRequest) (*v1.StaffMessage, error) {
+	var res v1.StaffMessage
+	if err := c.client.CallUnary(ctx, staffCommunicationServiceSendStaffReportSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -227,6 +252,18 @@ func (h staffCommunicationServiceHandler) shareGuidanceInfo(ctx context.Context,
 		return err
 	}
 	res, err := h.svc.ShareGuidanceInfo(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h staffCommunicationServiceHandler) sendStaffReport(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SendStaffReportRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SendStaffReport(ctx, &req)
 	if err != nil {
 		return err
 	}

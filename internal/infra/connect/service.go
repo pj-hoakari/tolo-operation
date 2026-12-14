@@ -77,6 +77,23 @@ func (s *StaffCommunicationService) ShareGuidanceInfo(
 	return message.Proto(), nil
 }
 
+func (s *StaffCommunicationService) SendStaffReport(
+	ctx context.Context,
+	req *operationv1.SendStaffReportRequest,
+) (*operationv1.StaffMessage, error) {
+	message, err := s.useCases.SendStaffReport(ctx, application.SendStaffReportInput{
+		TenantID: req.GetTenantId(),
+		EventID:  req.GetEventId(),
+		Body:     req.GetBody(),
+		Priority: domain.ReportPriorityFromProto(req.GetPriority()),
+	})
+	if err != nil {
+		return nil, connectError(ctx, err)
+	}
+
+	return message.Proto(), nil
+}
+
 func (s *StaffCommunicationService) ListStaffMessages(
 	ctx context.Context,
 	req *operationv1.ListStaffMessagesRequest,
