@@ -79,32 +79,107 @@ func TestPostgresReassignmentRepositoryFindIsScopedToTenant(t *testing.T) {
 		t.Errorf("FindByID error = %v, want %v", err, repository.ErrReassignmentNotFound)
 	}
 
-	applied, _ := reassignment.Apply()
-	applied.TenantPublicID = "tenant-reassignment-intruder"
+	arrived, _, _ := reassignment.Arrive("staff-1")
+	arrived.TenantPublicID = "tenant-reassignment-intruder"
 
-	if err := repo.SaveStatus(context.Background(), applied); !errors.Is(err, repository.ErrReassignmentNotFound) {
+	if err := repo.SaveStatus(context.Background(), arrived); !errors.Is(err, repository.ErrReassignmentNotFound) {
 		t.Errorf("SaveStatus error = %v, want %v", err, repository.ErrReassignmentNotFound)
 	}
 }
 
 func TestPostgresReassignmentRepositorySaveStatus(t *testing.T) {
 	repo := NewPostgresReassignmentRepository(testDB)
-	tenant := "tenant-reassignment-apply"
-	reassignment := directReassignment(t, repo, tenant, "event-reassignment-apply", "staff-1",
+	tenant := "tenant-reassignment-progress"
+	reassignment := directReassignment(t, repo, tenant, "event-reassignment-progress", "staff-1",
 		newTarget(t, domain.TargetGatePoint, "gate-1", nil), baseTime)
 
-	applied, _ := reassignment.Apply()
-	if err := repo.SaveStatus(context.Background(), applied); err != nil {
-		t.Fatalf("SaveStatus: %v", err)
+	acknowledged, _, _ := reassignment.Acknowledge("staff-1")
+	arrived, _, _ := acknowledged.Arrive("staff-1")
+
+	for _, want := range []domain.Reassignment{acknowledged, arrived} {
+		if err := repo.SaveStatus(context.Background(), want); err != nil {
+			t.Fatalf("SaveStatus(%s): %v", want.Status, err)
+		}
+
+		got, err := repo.FindByID(context.Background(), tenant, reassignment.ID)
+		if err != nil {
+			t.Fatalf("FindByID: %v", err)
+		}
+
+		if got.Status != want.Status {
+			t.Errorf("status = %v, want %v", got.Status, want.Status)
+		}
+	}
+}
+
+func TestPostgresReassignmentRepositoryFindLocksTheReassignmentInATransaction(t *testing.T) {
+	repo := NewPostgresReassignmentRepository(testDB)
+	tenant := "tenant-reassignment-lock"
+	reassignment := directReassignment(t, repo, tenant, "event-reassignment-lock", "staff-1",
+		newTarget(t, domain.TargetGatePoint, "gate-1", nil), baseTime)
+
+	locked := make(chan struct{})
+	release := make(chan struct{})
+	firstDone := make(chan error, 1)
+
+	go func() {
+		firstDone <- RunInTransaction(context.Background(), testDB, func(ctx context.Context) error {
+			found, err := repo.FindByID(ctx, tenant, reassignment.ID)
+
+			close(locked)
+
+			if err != nil {
+				return err
+			}
+
+			<-release
+
+			arrived, _, err := found.Arrive("staff-1")
+			if err != nil {
+				return err
+			}
+
+			return repo.SaveStatus(ctx, arrived)
+		})
+	}()
+
+	<-locked
+
+	type result struct {
+		reassignment domain.Reassignment
+		err          error
 	}
 
-	got, err := repo.FindByID(context.Background(), tenant, reassignment.ID)
-	if err != nil {
-		t.Fatalf("FindByID: %v", err)
+	second := make(chan result, 1)
+
+	go func() {
+		var found domain.Reassignment
+
+		err := RunInTransaction(context.Background(), testDB, func(ctx context.Context) error {
+			var err error
+
+			found, err = repo.FindByID(ctx, tenant, reassignment.ID)
+
+			return err
+		})
+		second <- result{found, err}
+	}()
+
+	select {
+	case got := <-second:
+		t.Fatalf("a second transaction read %v while the first held the reassignment", got.reassignment.Status)
+	case <-time.After(300 * time.Millisecond):
 	}
 
-	if got.Status != domain.ReassignmentApplied {
-		t.Errorf("status = %v, want %v", got.Status, domain.ReassignmentApplied)
+	close(release)
+
+	if err := <-firstDone; err != nil {
+		t.Fatalf("first transaction: %v", err)
+	}
+
+	got := <-second
+	if got.err != nil || got.reassignment.Status != domain.ReassignmentArrived {
+		t.Errorf("second transaction read %v, %v, want the status the first committed (%v)", got.reassignment.Status, got.err, domain.ReassignmentArrived)
 	}
 }
 

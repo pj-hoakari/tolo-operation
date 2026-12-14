@@ -165,11 +165,27 @@ func (s *OperationControlService) DirectReassignment(
 	return domain.NewProtoReassignment(reassignment), nil
 }
 
-func (s *OperationControlService) ApplyReassignment(
+func (s *OperationControlService) AcknowledgeReassignment(
 	ctx context.Context,
-	req *operationv1.ApplyReassignmentRequest,
+	req *operationv1.AcknowledgeReassignmentRequest,
 ) (*operationv1.Reassignment, error) {
-	reassignment, err := s.useCases.ApplyReassignment(ctx, application.ApplyReassignmentInput{
+	reassignment, err := s.useCases.AcknowledgeReassignment(ctx, application.ProgressReassignmentInput{
+		TenantID:       req.GetTenantId(),
+		EventID:        req.GetEventId(),
+		ReassignmentID: req.GetReassignmentId(),
+	})
+	if err != nil {
+		return nil, connectError(ctx, err)
+	}
+
+	return domain.NewProtoReassignment(reassignment), nil
+}
+
+func (s *OperationControlService) ArriveReassignment(
+	ctx context.Context,
+	req *operationv1.ArriveReassignmentRequest,
+) (*operationv1.Reassignment, error) {
+	reassignment, err := s.useCases.ArriveReassignment(ctx, application.ProgressReassignmentInput{
 		TenantID:       req.GetTenantId(),
 		EventID:        req.GetEventId(),
 		ReassignmentID: req.GetReassignmentId(),

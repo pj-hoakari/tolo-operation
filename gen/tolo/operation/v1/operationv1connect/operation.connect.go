@@ -50,9 +50,12 @@ const (
 	// OperationControlServiceDirectReassignmentProcedure is the procedure name of the
 	// OperationControlService's DirectReassignment RPC.
 	OperationControlServiceDirectReassignmentProcedure = "/tolo.operation.v1.OperationControlService/DirectReassignment"
-	// OperationControlServiceApplyReassignmentProcedure is the procedure name of the
-	// OperationControlService's ApplyReassignment RPC.
-	OperationControlServiceApplyReassignmentProcedure = "/tolo.operation.v1.OperationControlService/ApplyReassignment"
+	// OperationControlServiceAcknowledgeReassignmentProcedure is the procedure name of the
+	// OperationControlService's AcknowledgeReassignment RPC.
+	OperationControlServiceAcknowledgeReassignmentProcedure = "/tolo.operation.v1.OperationControlService/AcknowledgeReassignment"
+	// OperationControlServiceArriveReassignmentProcedure is the procedure name of the
+	// OperationControlService's ArriveReassignment RPC.
+	OperationControlServiceArriveReassignmentProcedure = "/tolo.operation.v1.OperationControlService/ArriveReassignment"
 	// OperationControlServiceListReassignmentsProcedure is the procedure name of the
 	// OperationControlService's ListReassignments RPC.
 	OperationControlServiceListReassignmentsProcedure = "/tolo.operation.v1.OperationControlService/ListReassignments"
@@ -287,11 +290,18 @@ var (
 			Procedure:  OperationControlServiceDirectReassignmentProcedure,
 		}
 	})
-	operationControlServiceApplyReassignmentSpec = sync.OnceValue(func() connect.Spec {
+	operationControlServiceAcknowledgeReassignmentSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_tolo_operation_v1_operation_proto.Services().ByName("OperationControlService").Methods().ByName("ApplyReassignment"),
-			Procedure:  OperationControlServiceApplyReassignmentProcedure,
+			Schema:     v1.File_tolo_operation_v1_operation_proto.Services().ByName("OperationControlService").Methods().ByName("AcknowledgeReassignment"),
+			Procedure:  OperationControlServiceAcknowledgeReassignmentProcedure,
+		}
+	})
+	operationControlServiceArriveReassignmentSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tolo_operation_v1_operation_proto.Services().ByName("OperationControlService").Methods().ByName("ArriveReassignment"),
+			Procedure:  OperationControlServiceArriveReassignmentProcedure,
 		}
 	})
 	operationControlServiceListReassignmentsSpec = sync.OnceValue(func() connect.Spec {
@@ -307,7 +317,8 @@ var (
 // service.
 type OperationControlServiceClient interface {
 	DirectReassignment(context.Context, *v1.DirectReassignmentRequest) (*v1.Reassignment, error)
-	ApplyReassignment(context.Context, *v1.ApplyReassignmentRequest) (*v1.Reassignment, error)
+	AcknowledgeReassignment(context.Context, *v1.AcknowledgeReassignmentRequest) (*v1.Reassignment, error)
+	ArriveReassignment(context.Context, *v1.ArriveReassignmentRequest) (*v1.Reassignment, error)
 	ListReassignments(context.Context, *v1.ListReassignmentsRequest) (*v1.ListReassignmentsResponse, error)
 }
 
@@ -322,7 +333,8 @@ func NewOperationControlServiceClient(client *connect.Client) OperationControlSe
 // tolo.operation.v1.OperationControlService service.
 type OperationControlServiceHandler interface {
 	DirectReassignment(context.Context, *v1.DirectReassignmentRequest) (*v1.Reassignment, error)
-	ApplyReassignment(context.Context, *v1.ApplyReassignmentRequest) (*v1.Reassignment, error)
+	AcknowledgeReassignment(context.Context, *v1.AcknowledgeReassignmentRequest) (*v1.Reassignment, error)
+	ArriveReassignment(context.Context, *v1.ArriveReassignmentRequest) (*v1.Reassignment, error)
 	ListReassignments(context.Context, *v1.ListReassignmentsRequest) (*v1.ListReassignmentsResponse, error)
 }
 
@@ -332,7 +344,8 @@ func RegisterOperationControlServiceHandler(server *connect.Server, svc Operatio
 	adapter := operationControlServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: operationControlServiceDirectReassignmentSpec(), Handler: adapter.directReassignment},
-		connect.Method{Spec: operationControlServiceApplyReassignmentSpec(), Handler: adapter.applyReassignment},
+		connect.Method{Spec: operationControlServiceAcknowledgeReassignmentSpec(), Handler: adapter.acknowledgeReassignment},
+		connect.Method{Spec: operationControlServiceArriveReassignmentSpec(), Handler: adapter.arriveReassignment},
 		connect.Method{Spec: operationControlServiceListReassignmentsSpec(), Handler: adapter.listReassignments},
 	)
 }
@@ -344,8 +357,12 @@ func (UnimplementedOperationControlServiceHandler) DirectReassignment(context.Co
 	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.operation.v1.OperationControlService.DirectReassignment is not implemented")
 }
 
-func (UnimplementedOperationControlServiceHandler) ApplyReassignment(context.Context, *v1.ApplyReassignmentRequest) (*v1.Reassignment, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.operation.v1.OperationControlService.ApplyReassignment is not implemented")
+func (UnimplementedOperationControlServiceHandler) AcknowledgeReassignment(context.Context, *v1.AcknowledgeReassignmentRequest) (*v1.Reassignment, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.operation.v1.OperationControlService.AcknowledgeReassignment is not implemented")
+}
+
+func (UnimplementedOperationControlServiceHandler) ArriveReassignment(context.Context, *v1.ArriveReassignmentRequest) (*v1.Reassignment, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.operation.v1.OperationControlService.ArriveReassignment is not implemented")
 }
 
 func (UnimplementedOperationControlServiceHandler) ListReassignments(context.Context, *v1.ListReassignmentsRequest) (*v1.ListReassignmentsResponse, error) {
@@ -364,9 +381,17 @@ func (c *operationControlServiceClient) DirectReassignment(ctx context.Context, 
 	return &res, nil
 }
 
-func (c *operationControlServiceClient) ApplyReassignment(ctx context.Context, req *v1.ApplyReassignmentRequest) (*v1.Reassignment, error) {
+func (c *operationControlServiceClient) AcknowledgeReassignment(ctx context.Context, req *v1.AcknowledgeReassignmentRequest) (*v1.Reassignment, error) {
 	var res v1.Reassignment
-	if err := c.client.CallUnary(ctx, operationControlServiceApplyReassignmentSpec(), req, &res); err != nil {
+	if err := c.client.CallUnary(ctx, operationControlServiceAcknowledgeReassignmentSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *operationControlServiceClient) ArriveReassignment(ctx context.Context, req *v1.ArriveReassignmentRequest) (*v1.Reassignment, error) {
+	var res v1.Reassignment
+	if err := c.client.CallUnary(ctx, operationControlServiceArriveReassignmentSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -396,12 +421,24 @@ func (h operationControlServiceHandler) directReassignment(ctx context.Context, 
 	return stream.Send(res)
 }
 
-func (h operationControlServiceHandler) applyReassignment(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ApplyReassignmentRequest
+func (h operationControlServiceHandler) acknowledgeReassignment(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AcknowledgeReassignmentRequest
 	if err := stream.Receive(&req); err != nil {
 		return err
 	}
-	res, err := h.svc.ApplyReassignment(ctx, &req)
+	res, err := h.svc.AcknowledgeReassignment(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h operationControlServiceHandler) arriveReassignment(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ArriveReassignmentRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ArriveReassignment(ctx, &req)
 	if err != nil {
 		return err
 	}

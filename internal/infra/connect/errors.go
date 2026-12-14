@@ -49,6 +49,8 @@ var clientErrors = []struct {
 	{tenantctx.ErrEventMissing, connectrpc.CodePermissionDenied, "event ID is missing from the token"},
 	{tenantctx.ErrEventMismatch, connectrpc.CodePermissionDenied, "event ID does not match the token"},
 	{application.ErrForeignUser, connectrpc.CodePermissionDenied, "user_id does not match the token"},
+	{domain.ErrNotReassignedStaff, connectrpc.CodePermissionDenied, "only the reassigned staff can acknowledge or arrive at a reassignment"},
+	{domain.ErrReassignmentRegress, connectrpc.CodeFailedPrecondition, "reassignment status cannot move backward"},
 	{application.ErrGuestAudienceOnly, connectrpc.CodePermissionDenied, "service callers may list guest messages only"},
 }
 

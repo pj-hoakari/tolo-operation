@@ -164,17 +164,19 @@ func GuestRevocation(eventID string, id MessageID, audience Audience) *operation
 	return &operationv1.GuestMessagesUpdate{EventId: eventID, Upserts: nil, RevokedMessageIds: []string{string(id)}}
 }
 
+var protoReassignmentStatuses = map[ReassignmentStatus]operationv1.ReassignmentStatus{
+	ReassignmentDirected:     operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_DIRECTED,
+	ReassignmentAcknowledged: operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_ACKNOWLEDGED,
+	ReassignmentArrived:      operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_ARRIVED,
+}
+
 func NewProtoReassignment(reassignment Reassignment) *operationv1.Reassignment {
 	res := &operationv1.Reassignment{
 		ReassignmentId: string(reassignment.ID),
 		EventId:        reassignment.EventID,
 		StaffUserId:    reassignment.StaffUserID,
 		Target:         nil,
-		Status:         operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_DIRECTED,
-	}
-
-	if reassignment.Status == ReassignmentApplied {
-		res.Status = operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_APPLIED
+		Status:         protoReassignmentStatuses[reassignment.Status],
 	}
 
 	target := reassignment.Target
