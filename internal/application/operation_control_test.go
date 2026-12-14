@@ -19,7 +19,7 @@ import (
 
 const testReassignmentID = "8877665544332211"
 
-var applyInput = application.ApplyReassignmentInput{
+var progressInput = application.ProgressReassignmentInput{
 	TenantID:       testTenantPublicID,
 	EventID:        testEventPublicID,
 	ReassignmentID: testReassignmentID,
@@ -108,7 +108,7 @@ func storedReassignment(t *testing.T, eventID string, status domain.Reassignment
 		ID:             testReassignmentID,
 		TenantPublicID: testTenantPublicID,
 		EventID:        eventID,
-		StaffUserID:    "staff-2",
+		StaffUserID:    testSubject,
 		Target:         target,
 		Status:         status,
 		DirectedAt:     testNow,
@@ -184,14 +184,14 @@ func TestReassignmentsAreNotDeliveredWithoutConnectedStaff(t *testing.T) {
 				t.Fatalf("DirectReassignment: %v", err)
 			}
 
-			apply, deps := newOperationControl(t)
+			arrive, deps := newOperationControl(t)
 			deps.reassignments.EXPECT().FindByID(gomock.Any(), gomock.Any(), gomock.Any()).
 				Return(storedReassignment(t, testEventPublicID, domain.ReassignmentDirected), nil)
 			deps.reassignments.EXPECT().SaveStatus(gomock.Any(), gomock.Any()).Return(nil)
 			expectEventStates(deps, states...)
 
-			if _, err := apply.ApplyReassignment(withEventToken(testEventPublicID), applyInput); err != nil {
-				t.Fatalf("ApplyReassignment: %v", err)
+			if _, err := arrive.ArriveReassignment(withEventToken(testEventPublicID), progressInput); err != nil {
+				t.Fatalf("ArriveReassignment: %v", err)
 			}
 		})
 	}
@@ -212,83 +212,137 @@ func TestDirectReassignmentRequiresATarget(t *testing.T) {
 	}
 }
 
-func TestApplyReassignmentMovesADirectedReassignmentToApplied(t *testing.T) {
+type progressCall func(*application.OperationControlService, context.Context, application.ProgressReassignmentInput) (domain.Reassignment, error)
+
+var progressCalls = map[string]progressCall{
+	"acknowledge": (*application.OperationControlService).AcknowledgeReassignment,
+	"arrive":      (*application.OperationControlService).ArriveReassignment,
+}
+
+func TestProgressingAReassignmentSavesAndDeliversTheNewStatus(t *testing.T) {
 	t.Parallel()
 
-	service, deps := newOperationControl(t)
-	deps.reassignments.EXPECT().FindByID(gomock.Any(), testTenantPublicID, domain.ReassignmentID(testReassignmentID)).
-		Return(storedReassignment(t, testEventPublicID, domain.ReassignmentDirected), nil)
-	deps.reassignments.EXPECT().SaveStatus(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, saved domain.Reassignment) error {
-		if saved.Status != domain.ReassignmentApplied {
-			t.Errorf("saved status = %v, want %v", saved.Status, domain.ReassignmentApplied)
+	tests := []struct {
+		call      string
+		from      domain.ReassignmentStatus
+		want      domain.ReassignmentStatus
+		wantProto operationv1.ReassignmentStatus
+	}{
+		{"acknowledge", domain.ReassignmentDirected, domain.ReassignmentAcknowledged, operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_ACKNOWLEDGED},
+		{"arrive", domain.ReassignmentDirected, domain.ReassignmentArrived, operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_ARRIVED},
+		{"arrive", domain.ReassignmentAcknowledged, domain.ReassignmentArrived, operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_ARRIVED},
+	}
+
+	for _, tt := range tests {
+		service, deps := newOperationControl(t)
+		deps.reassignments.EXPECT().FindByID(gomock.Any(), testTenantPublicID, domain.ReassignmentID(testReassignmentID)).
+			DoAndReturn(func(context.Context, string, domain.ReassignmentID) (domain.Reassignment, error) {
+				if !deps.transactions.active {
+					t.Errorf("%s from %s: FindByID ran outside the transaction", tt.call, tt.from)
+				}
+
+				return storedReassignment(t, testEventPublicID, tt.from), nil
+			})
+		deps.reassignments.EXPECT().SaveStatus(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, saved domain.Reassignment) error {
+			if saved.Status != tt.want || !deps.transactions.active {
+				t.Errorf("%s from %s: saved %v in transaction %v, want %v in the transaction", tt.call, tt.from, saved.Status, deps.transactions.active, tt.want)
+			}
+
+			return nil
+		})
+		expectEventStates(deps, state("staff-a", "phone", true), state(testSubject, "tablet", false))
+		enqueued := captureEnqueued(t, deps)
+
+		got, err := progressCalls[tt.call](service, withEventToken(testEventPublicID), progressInput)
+		if err != nil || got.Status != tt.want {
+			t.Fatalf("%s from %s = %v, %v, want %v", tt.call, tt.from, got.Status, err, tt.want)
 		}
 
-		if !deps.transactions.active {
-			t.Error("SaveStatus ran outside the transaction")
+		assertReassignmentDelivery(t, *enqueued, []string{"staff-a"}, &operationv1.Reassignment{
+			ReassignmentId: testReassignmentID,
+			EventId:        testEventPublicID,
+			StaffUserId:    testSubject,
+			Target:         &operationv1.Reassignment_GatePointId{GatePointId: "gate-1"},
+			Status:         tt.wantProto,
+		})
+	}
+}
+
+func TestRepeatingAReassignmentStatusChangesNothing(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]domain.ReassignmentStatus{
+		"acknowledge": domain.ReassignmentAcknowledged,
+		"arrive":      domain.ReassignmentArrived,
+	}
+
+	for call, status := range tests {
+		service, deps := newOperationControl(t)
+		stored := storedReassignment(t, testEventPublicID, status)
+		deps.reassignments.EXPECT().FindByID(gomock.Any(), gomock.Any(), gomock.Any()).Return(stored, nil)
+
+		got, err := progressCalls[call](service, withEventToken(testEventPublicID), progressInput)
+		if err != nil || got != stored {
+			t.Errorf("%s on %s = %+v, %v, want the stored reassignment unchanged", call, status, got, err)
 		}
-
-		return nil
-	})
-	expectEventStates(deps, state("staff-a", "phone", true), state("staff-2", "tablet", false))
-	enqueued := captureEnqueued(t, deps)
-
-	applied, err := service.ApplyReassignment(withEventToken(testEventPublicID), applyInput)
-	if err != nil {
-		t.Fatalf("ApplyReassignment: %v", err)
-	}
-
-	if applied.Status != domain.ReassignmentApplied {
-		t.Errorf("status = %v, want %v", applied.Status, domain.ReassignmentApplied)
-	}
-
-	assertReassignmentDelivery(t, *enqueued, []string{"staff-a"}, &operationv1.Reassignment{
-		ReassignmentId: testReassignmentID,
-		EventId:        testEventPublicID,
-		StaffUserId:    "staff-2",
-		Target:         &operationv1.Reassignment_GatePointId{GatePointId: "gate-1"},
-		Status:         operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_APPLIED,
-	})
-}
-
-func TestApplyReassignmentIsIdempotent(t *testing.T) {
-	t.Parallel()
-
-	service, deps := newOperationControl(t)
-	stored := storedReassignment(t, testEventPublicID, domain.ReassignmentApplied)
-	deps.reassignments.EXPECT().FindByID(gomock.Any(), gomock.Any(), gomock.Any()).Return(stored, nil)
-
-	applied, err := service.ApplyReassignment(withEventToken(testEventPublicID), applyInput)
-	if err != nil {
-		t.Fatalf("ApplyReassignment: %v", err)
-	}
-
-	if applied != stored {
-		t.Errorf("ApplyReassignment = %+v, want the stored reassignment unchanged %+v", applied, stored)
 	}
 }
 
-func TestApplyReassignmentDoesNotFindAnotherEventsReassignment(t *testing.T) {
+func TestAcknowledgingAnArrivedReassignmentFails(t *testing.T) {
 	t.Parallel()
 
 	service, deps := newOperationControl(t)
-	deps.reassignments.EXPECT().FindByID(gomock.Any(), testTenantPublicID, domain.ReassignmentID(testReassignmentID)).
-		Return(storedReassignment(t, otherEventPublicID, domain.ReassignmentDirected), nil)
+	deps.reassignments.EXPECT().FindByID(gomock.Any(), gomock.Any(), gomock.Any()).
+		Return(storedReassignment(t, testEventPublicID, domain.ReassignmentArrived), nil)
 
-	_, err := service.ApplyReassignment(withEventToken(testEventPublicID), applyInput)
-	if !errors.Is(err, repository.ErrReassignmentNotFound) {
-		t.Errorf("ApplyReassignment error = %v, want %v", err, repository.ErrReassignmentNotFound)
+	_, err := service.AcknowledgeReassignment(withEventToken(testEventPublicID), progressInput)
+	if !errors.Is(err, domain.ErrReassignmentRegress) {
+		t.Errorf("AcknowledgeReassignment error = %v, want %v", err, domain.ErrReassignmentRegress)
 	}
 }
 
-func TestApplyReassignmentReportsAnUnknownReassignment(t *testing.T) {
+func TestOnlyTheReassignedStaffProgressesAReassignment(t *testing.T) {
 	t.Parallel()
 
-	service, deps := newOperationControl(t)
-	deps.reassignments.EXPECT().FindByID(gomock.Any(), gomock.Any(), gomock.Any()).Return(domain.Reassignment{}, repository.ErrReassignmentNotFound)
+	for call, progress := range progressCalls {
+		service, deps := newOperationControl(t)
+		stored := storedReassignment(t, testEventPublicID, domain.ReassignmentDirected)
+		stored.StaffUserID = "staff-2"
+		deps.reassignments.EXPECT().FindByID(gomock.Any(), gomock.Any(), gomock.Any()).Return(stored, nil)
 
-	_, err := service.ApplyReassignment(withEventToken(testEventPublicID), applyInput)
-	if !errors.Is(err, repository.ErrReassignmentNotFound) {
-		t.Errorf("ApplyReassignment error = %v, want %v", err, repository.ErrReassignmentNotFound)
+		_, err := progress(service, withEventToken(testEventPublicID), progressInput)
+		if !errors.Is(err, domain.ErrNotReassignedStaff) {
+			t.Errorf("%s error = %v, want %v", call, err, domain.ErrNotReassignedStaff)
+		}
+	}
+}
+
+func TestProgressDoesNotFindAnotherEventsReassignment(t *testing.T) {
+	t.Parallel()
+
+	for call, progress := range progressCalls {
+		service, deps := newOperationControl(t)
+		deps.reassignments.EXPECT().FindByID(gomock.Any(), testTenantPublicID, domain.ReassignmentID(testReassignmentID)).
+			Return(storedReassignment(t, otherEventPublicID, domain.ReassignmentDirected), nil)
+
+		_, err := progress(service, withEventToken(testEventPublicID), progressInput)
+		if !errors.Is(err, repository.ErrReassignmentNotFound) {
+			t.Errorf("%s error = %v, want %v", call, err, repository.ErrReassignmentNotFound)
+		}
+	}
+}
+
+func TestProgressReportsAnUnknownReassignment(t *testing.T) {
+	t.Parallel()
+
+	for call, progress := range progressCalls {
+		service, deps := newOperationControl(t)
+		deps.reassignments.EXPECT().FindByID(gomock.Any(), gomock.Any(), gomock.Any()).Return(domain.Reassignment{}, repository.ErrReassignmentNotFound)
+
+		_, err := progress(service, withEventToken(testEventPublicID), progressInput)
+		if !errors.Is(err, repository.ErrReassignmentNotFound) {
+			t.Errorf("%s error = %v, want %v", call, err, repository.ErrReassignmentNotFound)
+		}
 	}
 }
 
@@ -296,7 +350,7 @@ func TestListReassignments(t *testing.T) {
 	t.Parallel()
 
 	service, deps := newOperationControl(t)
-	current := []domain.Reassignment{storedReassignment(t, testEventPublicID, domain.ReassignmentApplied)}
+	current := []domain.Reassignment{storedReassignment(t, testEventPublicID, domain.ReassignmentArrived)}
 	deps.reassignments.EXPECT().ListCurrent(gomock.Any(), testTenantPublicID, testEventPublicID).Return(current, nil)
 
 	got, err := service.ListReassignments(withEventToken(testEventPublicID), application.ListReassignmentsInput{
@@ -323,8 +377,15 @@ func TestOperationControlChecksTheRequestScope(t *testing.T) {
 
 			return err
 		},
-		"apply": func(service *application.OperationControlService, ctx context.Context, tenantID, eventID string) error {
-			_, err := service.ApplyReassignment(ctx, application.ApplyReassignmentInput{
+		"acknowledge": func(service *application.OperationControlService, ctx context.Context, tenantID, eventID string) error {
+			_, err := service.AcknowledgeReassignment(ctx, application.ProgressReassignmentInput{
+				TenantID: tenantID, EventID: eventID, ReassignmentID: testReassignmentID,
+			})
+
+			return err
+		},
+		"arrive": func(service *application.OperationControlService, ctx context.Context, tenantID, eventID string) error {
+			_, err := service.ArriveReassignment(ctx, application.ProgressReassignmentInput{
 				TenantID: tenantID, EventID: eventID, ReassignmentID: testReassignmentID,
 			})
 

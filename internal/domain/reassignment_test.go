@@ -107,7 +107,7 @@ func TestDirectReassignmentRejectsInvalidInput(t *testing.T) {
 	}
 }
 
-func TestApplyReassignment(t *testing.T) {
+func TestReassignmentProgress(t *testing.T) {
 	t.Parallel()
 
 	target, err := domain.NewReassignmentTarget(domain.TargetObservationPoint, "op-1", nil)
@@ -120,13 +120,36 @@ func TestApplyReassignment(t *testing.T) {
 		t.Fatalf("DirectReassignment: %v", err)
 	}
 
-	applied, changed := directed.Apply()
-	if !changed || applied.Status != domain.ReassignmentApplied {
-		t.Fatalf("Apply() = %v, %v, want applied and changed", applied.Status, changed)
+	acknowledge := domain.Reassignment.Acknowledge
+	arrive := domain.Reassignment.Arrive
+
+	tests := []struct {
+		name        string
+		from        domain.ReassignmentStatus
+		step        func(domain.Reassignment, string) (domain.Reassignment, bool, error)
+		staffUserID string
+		want        domain.ReassignmentStatus
+		wantChanged bool
+		wantErr     error
+	}{
+		{"acknowledge a directed reassignment", domain.ReassignmentDirected, acknowledge, "staff-2", domain.ReassignmentAcknowledged, true, nil},
+		{"acknowledge again", domain.ReassignmentAcknowledged, acknowledge, "staff-2", domain.ReassignmentAcknowledged, false, nil},
+		{"acknowledge after arrival", domain.ReassignmentArrived, acknowledge, "staff-2", domain.ReassignmentArrived, false, domain.ErrReassignmentRegress},
+		{"arrive without acknowledging", domain.ReassignmentDirected, arrive, "staff-2", domain.ReassignmentArrived, true, nil},
+		{"arrive after acknowledging", domain.ReassignmentAcknowledged, arrive, "staff-2", domain.ReassignmentArrived, true, nil},
+		{"arrive again", domain.ReassignmentArrived, arrive, "staff-2", domain.ReassignmentArrived, false, nil},
+		{"another staff acknowledges", domain.ReassignmentDirected, acknowledge, "staff-3", domain.ReassignmentDirected, false, domain.ErrNotReassignedStaff},
+		{"another staff repeats an arrival", domain.ReassignmentArrived, arrive, "staff-3", domain.ReassignmentArrived, false, domain.ErrNotReassignedStaff},
 	}
 
-	again, changed := applied.Apply()
-	if changed || again != applied {
-		t.Errorf("Apply() on an applied reassignment = %+v, %v, want it unchanged", again, changed)
+	for _, tt := range tests {
+		from := directed
+		from.Status = tt.from
+
+		got, changed, err := tt.step(from, tt.staffUserID)
+		if !errors.Is(err, tt.wantErr) || changed != tt.wantChanged || got.Status != tt.want {
+			t.Errorf("%s: got %v, changed %v, error %v; want %v, changed %v, error %v",
+				tt.name, got.Status, changed, err, tt.want, tt.wantChanged, tt.wantErr)
+		}
 	}
 }

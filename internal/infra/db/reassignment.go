@@ -84,7 +84,8 @@ func (r *PostgresReassignmentRepository) FindByID(
 	err := sqlx.GetContext(ctx, Executor(ctx, r.db), &row, `
 		SELECT`+selectReassignmentColumns+`
 		FROM reassignments
-		WHERE tenant_public_id = $1 AND reassignment_id = $2`, tenantPublicID, string(id))
+		WHERE tenant_public_id = $1 AND reassignment_id = $2
+		FOR UPDATE`, tenantPublicID, string(id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.Reassignment{}, repository.ErrReassignmentNotFound
 	}

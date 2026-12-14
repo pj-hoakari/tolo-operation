@@ -16,9 +16,10 @@ var StaffCommunicationServicePolicies = authz.Policies{
 
 // OperationControlServicePolicies is the effective policy of every procedure of tolo.operation.v1.OperationControlService.
 var OperationControlServicePolicies = authz.Policies{
-	OperationControlServiceDirectReassignmentProcedure: {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
-	OperationControlServiceApplyReassignmentProcedure:  {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
-	OperationControlServiceListReassignmentsProcedure:  {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.read"}, TokenUses: []string{"event_access"}},
+	OperationControlServiceDirectReassignmentProcedure:      {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
+	OperationControlServiceAcknowledgeReassignmentProcedure: {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
+	OperationControlServiceArriveReassignmentProcedure:      {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
+	OperationControlServiceListReassignmentsProcedure:       {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.read"}, TokenUses: []string{"event_access"}},
 }
 
 // DeliveryCoordinationServicePolicies is the effective policy of every procedure of tolo.operation.v1.DeliveryCoordinationService.

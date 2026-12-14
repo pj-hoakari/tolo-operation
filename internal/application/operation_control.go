@@ -21,7 +21,7 @@ type DirectReassignmentInput struct {
 	RoutePosition *float64
 }
 
-type ApplyReassignmentInput struct {
+type ProgressReassignmentInput struct {
 	TenantID       string
 	EventID        string
 	ReassignmentID string
@@ -34,7 +34,8 @@ type ListReassignmentsInput struct {
 
 type OperationControlUseCases interface {
 	DirectReassignment(ctx context.Context, input DirectReassignmentInput) (domain.Reassignment, error)
-	ApplyReassignment(ctx context.Context, input ApplyReassignmentInput) (domain.Reassignment, error)
+	AcknowledgeReassignment(ctx context.Context, input ProgressReassignmentInput) (domain.Reassignment, error)
+	ArriveReassignment(ctx context.Context, input ProgressReassignmentInput) (domain.Reassignment, error)
 	ListReassignments(ctx context.Context, input ListReassignmentsInput) ([]domain.Reassignment, error)
 }
 
@@ -92,7 +93,19 @@ func (s *OperationControlService) DirectReassignment(ctx context.Context, input 
 	return reassignment, nil
 }
 
-func (s *OperationControlService) ApplyReassignment(ctx context.Context, input ApplyReassignmentInput) (domain.Reassignment, error) {
+func (s *OperationControlService) AcknowledgeReassignment(ctx context.Context, input ProgressReassignmentInput) (domain.Reassignment, error) {
+	return s.progress(ctx, input, domain.Reassignment.Acknowledge)
+}
+
+func (s *OperationControlService) ArriveReassignment(ctx context.Context, input ProgressReassignmentInput) (domain.Reassignment, error) {
+	return s.progress(ctx, input, domain.Reassignment.Arrive)
+}
+
+func (s *OperationControlService) progress(
+	ctx context.Context,
+	input ProgressReassignmentInput,
+	step func(domain.Reassignment, string) (domain.Reassignment, bool, error),
+) (domain.Reassignment, error) {
 	tenantPublicID, eventID, err := requestScope(ctx, input.TenantID, input.EventID)
 	if err != nil {
 		return domain.Reassignment{}, err
@@ -103,32 +116,41 @@ func (s *OperationControlService) ApplyReassignment(ctx context.Context, input A
 		return domain.Reassignment{}, err
 	}
 
-	reassignment, err := s.reassignments.FindByID(ctx, tenantPublicID, id)
-	if err != nil {
-		return domain.Reassignment{}, fmt.Errorf("find reassignment: %w", err)
-	}
-
-	if reassignment.EventID != eventID {
-		return domain.Reassignment{}, repository.ErrReassignmentNotFound
-	}
-
-	applied, changed := reassignment.Apply()
-	if !changed {
-		return applied, nil
-	}
+	var progressed domain.Reassignment
 
 	err = s.transactions.WithinTransaction(ctx, func(ctx context.Context) error {
-		if err := s.reassignments.SaveStatus(ctx, applied); err != nil {
+		reassignment, err := s.reassignments.FindByID(ctx, tenantPublicID, id)
+		if err != nil {
+			return fmt.Errorf("find reassignment: %w", err)
+		}
+
+		if reassignment.EventID != eventID {
+			return repository.ErrReassignmentNotFound
+		}
+
+		subjectID, err := subject(ctx)
+		if err != nil {
+			return err
+		}
+
+		var changed bool
+
+		progressed, changed, err = step(reassignment, subjectID)
+		if err != nil || !changed {
+			return err
+		}
+
+		if err := s.reassignments.SaveStatus(ctx, progressed); err != nil {
 			return fmt.Errorf("save reassignment: %w", err)
 		}
 
-		return s.deliver(ctx, applied)
+		return s.deliver(ctx, progressed)
 	})
 	if err != nil {
 		return domain.Reassignment{}, err
 	}
 
-	return applied, nil
+	return progressed, nil
 }
 
 func (s *OperationControlService) deliver(ctx context.Context, reassignment domain.Reassignment) error {

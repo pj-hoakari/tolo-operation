@@ -12,6 +12,8 @@ var (
 	ErrTargetRequired       = errors.New("reassignment target is required")
 	ErrTargetIDRequired     = errors.New("reassignment target ID is required")
 	ErrInvalidRoutePosition = errors.New("route position must be a ratio from 0 to 1 on a route")
+	ErrNotReassignedStaff   = errors.New("only the reassigned staff can acknowledge or arrive at a reassignment")
+	ErrReassignmentRegress  = errors.New("reassignment status cannot move backward")
 )
 
 type ReassignmentID string
@@ -92,9 +94,16 @@ func (t ReassignmentTarget) RoutePosition() (float64, bool) {
 type ReassignmentStatus string
 
 const (
-	ReassignmentDirected ReassignmentStatus = "directed"
-	ReassignmentApplied  ReassignmentStatus = "applied"
+	ReassignmentDirected     ReassignmentStatus = "directed"
+	ReassignmentAcknowledged ReassignmentStatus = "acknowledged"
+	ReassignmentArrived      ReassignmentStatus = "arrived"
 )
+
+var reassignmentProgress = map[ReassignmentStatus]int{
+	ReassignmentDirected:     0,
+	ReassignmentAcknowledged: 1,
+	ReassignmentArrived:      2,
+}
 
 type Reassignment struct {
 	ID             ReassignmentID
@@ -141,12 +150,27 @@ func DirectReassignment(
 	}, nil
 }
 
-func (r Reassignment) Apply() (Reassignment, bool) {
-	if r.Status == ReassignmentApplied {
-		return r, false
+func (r Reassignment) Acknowledge(staffUserID string) (Reassignment, bool, error) {
+	return r.advance(staffUserID, ReassignmentAcknowledged)
+}
+
+func (r Reassignment) Arrive(staffUserID string) (Reassignment, bool, error) {
+	return r.advance(staffUserID, ReassignmentArrived)
+}
+
+func (r Reassignment) advance(staffUserID string, to ReassignmentStatus) (Reassignment, bool, error) {
+	if staffUserID != r.StaffUserID {
+		return r, false, ErrNotReassignedStaff
 	}
 
-	r.Status = ReassignmentApplied
+	switch from := reassignmentProgress[r.Status]; {
+	case from == reassignmentProgress[to]:
+		return r, false, nil
+	case from > reassignmentProgress[to]:
+		return r, false, ErrReassignmentRegress
+	}
 
-	return r, true
+	r.Status = to
+
+	return r, true, nil
 }

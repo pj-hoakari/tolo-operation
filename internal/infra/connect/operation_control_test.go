@@ -21,7 +21,7 @@ const testReassignmentID = "8877665544332211"
 
 type fakeOperationControl struct {
 	directInput  application.DirectReassignmentInput
-	applyInput   application.ApplyReassignmentInput
+	progressed   map[string]application.ProgressReassignmentInput
 	listInput    application.ListReassignmentsInput
 	reassignment domain.Reassignment
 	listed       []domain.Reassignment
@@ -49,8 +49,20 @@ func (f *fakeOperationControl) DirectReassignment(_ context.Context, input appli
 	}, nil
 }
 
-func (f *fakeOperationControl) ApplyReassignment(_ context.Context, input application.ApplyReassignmentInput) (domain.Reassignment, error) {
-	f.applyInput = input
+func (f *fakeOperationControl) AcknowledgeReassignment(_ context.Context, input application.ProgressReassignmentInput) (domain.Reassignment, error) {
+	return f.progress("acknowledge", input)
+}
+
+func (f *fakeOperationControl) ArriveReassignment(_ context.Context, input application.ProgressReassignmentInput) (domain.Reassignment, error) {
+	return f.progress("arrive", input)
+}
+
+func (f *fakeOperationControl) progress(call string, input application.ProgressReassignmentInput) (domain.Reassignment, error) {
+	if f.progressed == nil {
+		f.progressed = map[string]application.ProgressReassignmentInput{}
+	}
+
+	f.progressed[call] = input
 
 	return f.reassignment, f.err
 }
@@ -167,7 +179,7 @@ func TestDirectReassignmentRejectsInvalidTargets(t *testing.T) {
 	}
 }
 
-func TestApplyReassignment(t *testing.T) {
+func TestProgressReassignment(t *testing.T) {
 	t.Parallel()
 
 	target, err := domain.NewReassignmentTarget(domain.TargetGatePoint, "gate-1", nil)
@@ -175,40 +187,72 @@ func TestApplyReassignment(t *testing.T) {
 		t.Fatalf("NewReassignmentTarget: %v", err)
 	}
 
-	useCases := &fakeOperationControl{reassignment: domain.Reassignment{
-		ID:     testReassignmentID,
-		Target: target,
-		Status: domain.ReassignmentApplied,
-	}}
-	client, authorization := newOperationControlClient(t, "events.operate", useCases)
-
-	res, err := client.ApplyReassignment(authorized(authorization), &operationv1.ApplyReassignmentRequest{
-		ReassignmentId: testReassignmentID,
-		EventId:        testEventPublicID,
-		TenantId:       testTenantPublicID,
-	})
-	if err != nil {
-		t.Fatalf("ApplyReassignment: %v", err)
+	tests := []struct {
+		call   string
+		status domain.ReassignmentStatus
+		want   operationv1.ReassignmentStatus
+	}{
+		{"acknowledge", domain.ReassignmentAcknowledged, operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_ACKNOWLEDGED},
+		{"arrive", domain.ReassignmentArrived, operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_ARRIVED},
 	}
 
-	wantInput := application.ApplyReassignmentInput{TenantID: testTenantPublicID, EventID: testEventPublicID, ReassignmentID: testReassignmentID}
-	if useCases.applyInput != wantInput {
-		t.Errorf("input = %+v, want %+v", useCases.applyInput, wantInput)
-	}
+	for _, tt := range tests {
+		useCases := &fakeOperationControl{reassignment: domain.Reassignment{ID: testReassignmentID, Target: target, Status: tt.status}}
+		client, authorization := newOperationControlClient(t, "events.operate", useCases)
+		ctx := authorized(authorization)
 
-	if res.GetStatus() != operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_APPLIED || res.GetGatePointId() != "gate-1" {
-		t.Errorf("ApplyReassignment = %v", res)
+		var res *operationv1.Reassignment
+
+		switch tt.call {
+		case "acknowledge":
+			res, err = client.AcknowledgeReassignment(ctx, &operationv1.AcknowledgeReassignmentRequest{
+				ReassignmentId: testReassignmentID, EventId: testEventPublicID, TenantId: testTenantPublicID,
+			})
+		case "arrive":
+			res, err = client.ArriveReassignment(ctx, &operationv1.ArriveReassignmentRequest{
+				ReassignmentId: testReassignmentID, EventId: testEventPublicID, TenantId: testTenantPublicID,
+			})
+		}
+
+		if err != nil {
+			t.Fatalf("%s: %v", tt.call, err)
+		}
+
+		wantInput := application.ProgressReassignmentInput{TenantID: testTenantPublicID, EventID: testEventPublicID, ReassignmentID: testReassignmentID}
+		if got := useCases.progressed[tt.call]; got != wantInput {
+			t.Errorf("%s input = %+v, want %+v", tt.call, got, wantInput)
+		}
+
+		if res.GetStatus() != tt.want || res.GetGatePointId() != "gate-1" {
+			t.Errorf("%s = %v, want status %v", tt.call, res, tt.want)
+		}
 	}
 }
 
-func TestApplyReassignmentReportsAnUnknownReassignment(t *testing.T) {
+func TestProgressReassignmentErrorCodes(t *testing.T) {
 	t.Parallel()
 
-	client, authorization := newOperationControlClient(t, "events.operate", &fakeOperationControl{err: repository.ErrReassignmentNotFound})
+	tests := []struct {
+		err  error
+		code connectrpc.Code
+	}{
+		{repository.ErrReassignmentNotFound, connectrpc.CodeNotFound},
+		{domain.ErrNotReassignedStaff, connectrpc.CodePermissionDenied},
+		{domain.ErrReassignmentRegress, connectrpc.CodeFailedPrecondition},
+	}
 
-	_, err := client.ApplyReassignment(authorized(authorization), &operationv1.ApplyReassignmentRequest{ReassignmentId: testReassignmentID})
-	if got, want := connectrpc.CodeOf(err), connectrpc.CodeNotFound; got != want {
-		t.Errorf("ApplyReassignment error code = %v, want %v", got, want)
+	for _, tt := range tests {
+		client, authorization := newOperationControlClient(t, "events.operate", &fakeOperationControl{err: tt.err})
+		ctx := authorized(authorization)
+
+		_, acknowledgeErr := client.AcknowledgeReassignment(ctx, &operationv1.AcknowledgeReassignmentRequest{ReassignmentId: testReassignmentID})
+		_, arriveErr := client.ArriveReassignment(ctx, &operationv1.ArriveReassignmentRequest{ReassignmentId: testReassignmentID})
+
+		for name, err := range map[string]error{"acknowledge": acknowledgeErr, "arrive": arriveErr} {
+			if got := connectrpc.CodeOf(err); got != tt.code {
+				t.Errorf("%v: %s error code = %v, want %v", tt.err, name, got, tt.code)
+			}
+		}
 	}
 }
 
@@ -265,10 +309,11 @@ func TestOperationControlScopeErrors(t *testing.T) {
 		ctx := authorized(authorization)
 
 		_, directErr := client.DirectReassignment(ctx, &operationv1.DirectReassignmentRequest{})
-		_, applyErr := client.ApplyReassignment(ctx, &operationv1.ApplyReassignmentRequest{})
+		_, acknowledgeErr := client.AcknowledgeReassignment(ctx, &operationv1.AcknowledgeReassignmentRequest{})
+		_, arriveErr := client.ArriveReassignment(ctx, &operationv1.ArriveReassignmentRequest{})
 		_, listErr := client.ListReassignments(ctx, &operationv1.ListReassignmentsRequest{})
 
-		for name, err := range map[string]error{"direct": directErr, "apply": applyErr, "list": listErr} {
+		for name, err := range map[string]error{"direct": directErr, "acknowledge": acknowledgeErr, "arrive": arriveErr, "list": listErr} {
 			if got := connectrpc.CodeOf(err); got != tt.code {
 				t.Errorf("%v: %s error code = %v, want %v", tt.err, name, got, tt.code)
 			}

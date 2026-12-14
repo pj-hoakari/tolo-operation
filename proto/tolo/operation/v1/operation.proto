@@ -46,7 +46,14 @@ service OperationControlService {
       token_uses: "event_access"
     };
   }
-  rpc ApplyReassignment(ApplyReassignmentRequest) returns (Reassignment) {
+  rpc AcknowledgeReassignment(AcknowledgeReassignmentRequest) returns (Reassignment) {
+    option (authz.v1.auth_policy) = {
+      level: AUTH_LEVEL_AUTHENTICATED
+      required_scopes: "events.operate"
+      token_uses: "event_access"
+    };
+  }
+  rpc ArriveReassignment(ArriveReassignmentRequest) returns (Reassignment) {
     option (authz.v1.auth_policy) = {
       level: AUTH_LEVEL_AUTHENTICATED
       required_scopes: "events.operate"
@@ -144,8 +151,10 @@ message Reassignment {
 }
 enum ReassignmentStatus {
   REASSIGNMENT_STATUS_UNSPECIFIED = 0;
+  reserved "REASSIGNMENT_STATUS_APPLIED";
   REASSIGNMENT_STATUS_DIRECTED = 1;
-  REASSIGNMENT_STATUS_APPLIED = 2;
+  REASSIGNMENT_STATUS_ARRIVED = 2;
+  REASSIGNMENT_STATUS_ACKNOWLEDGED = 3;
 }
 
 message DirectReassignmentRequest {
@@ -158,7 +167,12 @@ message DirectReassignmentRequest {
   }
   string tenant_id = 6;
 }
-message ApplyReassignmentRequest {
+message AcknowledgeReassignmentRequest {
+  string reassignment_id = 1;
+  string event_id = 2;
+  string tenant_id = 3;
+}
+message ArriveReassignmentRequest {
   string reassignment_id = 1;
   string event_id = 2;
   string tenant_id = 3;
