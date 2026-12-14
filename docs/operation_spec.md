@@ -413,6 +413,7 @@ message DigestEntry {
   UpdateConnectionState は、`user_id` がクレームの `sub` と一致しなければ `permission_denied` を返す
 - マシン起点の `token_use=service` で呼ばれる ListStaffMessages（Guest Service の復旧 pull）、RecordFeedbackValues と RequestProposalDelivery（観測サイクル）はクレームを持たず、突合できない。3 つのメソッドはこの場合に境界の強制を要さないメソッドとし（service_gateway.md の「サービス側の検証規約」、ADR-0102、ADR-0103）、`event_id` が `tenant_id` に属するかを確かめずに、`tenant_id` と `event_id` の組で区切った区画だけを読み書きする
   組を誤った RequestProposalDelivery は、宛先のスタッフが見つからず、どこにも配送しない
+- スタッフメッセージはイベント全体へ送る。宛先のスタッフを絞るスレッドと個別の会話、返信、送信後の編集は持たない。訂正するときは取り下げてから送り直す
 - スタッフメッセージの本文は前後の空白を除いて 1 文字以上 2000 文字以下とする（文字数は Unicode のコードポイントで数える）。満たさない要求は `invalid_argument` を返す
 - 取り下げ（RevokeStaffMessage）は、`events.operate` を持つスタッフなら送信者でなくてもできる。誤送や不要になった案内を、送信者が不在でも撤回できるようにするためである
 - ListStaffMessages の audience による絞り込みは次のとおりとする。並びは送信時刻の古い順
