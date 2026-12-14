@@ -5,8 +5,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/google/uuid"
 	"go.uber.org/mock/gomock"
+	"google.golang.org/protobuf/proto"
 
+	kernelv1 "github.com/pj-hoakari/tolo-kernel-proto/gen/tolo/kernel/v1"
+	operationv1 "github.com/pj-hoakari/tolo-operation/gen/tolo/operation/v1"
 	"github.com/pj-hoakari/tolo-operation/internal/application"
 	"github.com/pj-hoakari/tolo-operation/internal/domain"
 	"github.com/pj-hoakari/tolo-operation/internal/repository"
@@ -21,12 +25,75 @@ var applyInput = application.ApplyReassignmentInput{
 	ReassignmentID: testReassignmentID,
 }
 
-func newOperationControl(t *testing.T) (*application.OperationControlService, *MockReassignmentRepository) {
+type operationControlDeps struct {
+	reassignments *MockReassignmentRepository
+	states        *MockConnectionStateRepository
+	outbox        *MockOutboxRepository
+	transactions  *fakeTransactor
+}
+
+func newOperationControl(t *testing.T) (*application.OperationControlService, operationControlDeps) {
 	t.Helper()
 
-	reassignments := NewMockReassignmentRepository(gomock.NewController(t))
+	controller := gomock.NewController(t)
+	deps := operationControlDeps{
+		reassignments: NewMockReassignmentRepository(controller),
+		states:        NewMockConnectionStateRepository(controller),
+		outbox:        NewMockOutboxRepository(controller),
+		transactions:  &fakeTransactor{},
+	}
 
-	return application.NewOperationControlService(reassignments, clock), reassignments
+	return application.NewOperationControlService(deps.reassignments, deps.states, deps.outbox, deps.transactions, clock), deps
+}
+
+func expectEventStates(deps operationControlDeps, states ...domain.ConnectionState) {
+	deps.states.EXPECT().ListByEvent(gomock.Any(), testTenantPublicID, testEventPublicID).Return(states, nil)
+}
+
+func captureEnqueued(t *testing.T, deps operationControlDeps) *[]domain.OutboxMessage {
+	t.Helper()
+
+	var enqueued []domain.OutboxMessage
+
+	deps.outbox.EXPECT().Enqueue(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, message domain.OutboxMessage) error {
+		if !deps.transactions.active {
+			t.Error("Enqueue ran outside the transaction")
+		}
+
+		enqueued = append(enqueued, message)
+
+		return nil
+	})
+
+	return &enqueued
+}
+
+func assertReassignmentDelivery(t *testing.T, enqueued []domain.OutboxMessage, recipients []string, want *operationv1.Reassignment) {
+	t.Helper()
+
+	if len(enqueued) != 1 {
+		t.Fatalf("enqueued %d messages, want one delivery order", len(enqueued))
+	}
+
+	if enqueued[0].Topic != domain.TopicRealtimeDelivery || enqueued[0].OrderingKey != testEventPublicID {
+		t.Errorf("enqueued topic %q key %q, want realtime-delivery keyed by the event", enqueued[0].Topic, enqueued[0].OrderingKey)
+	}
+
+	got := decodeProto(t, enqueued[0].Payload, &operationv1.DeliveryOrder{})
+
+	if id, err := uuid.Parse(got.GetDeliveryId()); err != nil || id.Version() != 7 {
+		t.Errorf("delivery ID %q, want a UUIDv7", got.GetDeliveryId())
+	}
+
+	wantOrder := &operationv1.DeliveryOrder{
+		DeliveryId:       got.GetDeliveryId(),
+		EventId:          testEventPublicID,
+		RecipientUserIds: recipients,
+		Payload:          &operationv1.DeliveryPayload{Kind: &operationv1.DeliveryPayload_Reassignment{Reassignment: want}},
+	}
+	if !proto.Equal(got, wantOrder) {
+		t.Errorf("delivery order = %v, want %v", got, wantOrder)
+	}
 }
 
 func storedReassignment(t *testing.T, eventID string, status domain.ReassignmentStatus) domain.Reassignment {
@@ -51,8 +118,16 @@ func storedReassignment(t *testing.T, eventID string, status domain.Reassignment
 func TestDirectReassignment(t *testing.T) {
 	t.Parallel()
 
-	service, reassignments := newOperationControl(t)
-	reassignments.EXPECT().Create(gomock.Any(), gomock.Any()).Return(nil)
+	service, deps := newOperationControl(t)
+	deps.reassignments.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(func(context.Context, domain.Reassignment) error {
+		if !deps.transactions.active {
+			t.Error("Create ran outside the transaction")
+		}
+
+		return nil
+	})
+	expectEventStates(deps, state("staff-a", "phone", true), state("staff-b", "phone", false), state("staff-2", "phone", true))
+	enqueued := captureEnqueued(t, deps)
 
 	position := 0.4
 
@@ -74,6 +149,52 @@ func TestDirectReassignment(t *testing.T) {
 		!ok || gotPosition != position || !reassignment.DirectedAt.Equal(testNow) {
 		t.Errorf("DirectReassignment = %+v", reassignment)
 	}
+
+	assertReassignmentDelivery(t, *enqueued, []string{"staff-2", "staff-a"}, &operationv1.Reassignment{
+		ReassignmentId: string(reassignment.ID),
+		EventId:        testEventPublicID,
+		StaffUserId:    "staff-2",
+		Target: &operationv1.Reassignment_Anchor{Anchor: &kernelv1.GraphAnchor{
+			Target:        &kernelv1.GraphAnchor_RouteId{RouteId: "route-1"},
+			RoutePosition: &position,
+		}},
+		Status: operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_DIRECTED,
+	})
+}
+
+func TestReassignmentsAreNotDeliveredWithoutConnectedStaff(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string][]domain.ConnectionState{
+		"no connection states":   nil,
+		"all staff disconnected": {state("staff-a", "phone", false), state("staff-2", "phone", false)},
+	}
+
+	for name, states := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			direct, deps := newOperationControl(t)
+			deps.reassignments.EXPECT().Create(gomock.Any(), gomock.Any()).Return(nil)
+			expectEventStates(deps, states...)
+
+			if _, err := direct.DirectReassignment(withEventToken(testEventPublicID), application.DirectReassignmentInput{
+				TenantID: testTenantPublicID, EventID: testEventPublicID, StaffUserID: "staff-2", TargetKind: domain.TargetGatePoint, TargetID: "gate-1",
+			}); err != nil {
+				t.Fatalf("DirectReassignment: %v", err)
+			}
+
+			apply, deps := newOperationControl(t)
+			deps.reassignments.EXPECT().FindByID(gomock.Any(), gomock.Any(), gomock.Any()).
+				Return(storedReassignment(t, testEventPublicID, domain.ReassignmentDirected), nil)
+			deps.reassignments.EXPECT().SaveStatus(gomock.Any(), gomock.Any()).Return(nil)
+			expectEventStates(deps, states...)
+
+			if _, err := apply.ApplyReassignment(withEventToken(testEventPublicID), applyInput); err != nil {
+				t.Fatalf("ApplyReassignment: %v", err)
+			}
+		})
+	}
 }
 
 func TestDirectReassignmentRequiresATarget(t *testing.T) {
@@ -94,16 +215,22 @@ func TestDirectReassignmentRequiresATarget(t *testing.T) {
 func TestApplyReassignmentMovesADirectedReassignmentToApplied(t *testing.T) {
 	t.Parallel()
 
-	service, reassignments := newOperationControl(t)
-	reassignments.EXPECT().FindByID(gomock.Any(), testTenantPublicID, domain.ReassignmentID(testReassignmentID)).
+	service, deps := newOperationControl(t)
+	deps.reassignments.EXPECT().FindByID(gomock.Any(), testTenantPublicID, domain.ReassignmentID(testReassignmentID)).
 		Return(storedReassignment(t, testEventPublicID, domain.ReassignmentDirected), nil)
-	reassignments.EXPECT().SaveStatus(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, saved domain.Reassignment) error {
+	deps.reassignments.EXPECT().SaveStatus(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, saved domain.Reassignment) error {
 		if saved.Status != domain.ReassignmentApplied {
 			t.Errorf("saved status = %v, want %v", saved.Status, domain.ReassignmentApplied)
 		}
 
+		if !deps.transactions.active {
+			t.Error("SaveStatus ran outside the transaction")
+		}
+
 		return nil
 	})
+	expectEventStates(deps, state("staff-a", "phone", true), state("staff-2", "tablet", false))
+	enqueued := captureEnqueued(t, deps)
 
 	applied, err := service.ApplyReassignment(withEventToken(testEventPublicID), applyInput)
 	if err != nil {
@@ -113,14 +240,22 @@ func TestApplyReassignmentMovesADirectedReassignmentToApplied(t *testing.T) {
 	if applied.Status != domain.ReassignmentApplied {
 		t.Errorf("status = %v, want %v", applied.Status, domain.ReassignmentApplied)
 	}
+
+	assertReassignmentDelivery(t, *enqueued, []string{"staff-a"}, &operationv1.Reassignment{
+		ReassignmentId: testReassignmentID,
+		EventId:        testEventPublicID,
+		StaffUserId:    "staff-2",
+		Target:         &operationv1.Reassignment_GatePointId{GatePointId: "gate-1"},
+		Status:         operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_APPLIED,
+	})
 }
 
 func TestApplyReassignmentIsIdempotent(t *testing.T) {
 	t.Parallel()
 
-	service, reassignments := newOperationControl(t)
+	service, deps := newOperationControl(t)
 	stored := storedReassignment(t, testEventPublicID, domain.ReassignmentApplied)
-	reassignments.EXPECT().FindByID(gomock.Any(), gomock.Any(), gomock.Any()).Return(stored, nil)
+	deps.reassignments.EXPECT().FindByID(gomock.Any(), gomock.Any(), gomock.Any()).Return(stored, nil)
 
 	applied, err := service.ApplyReassignment(withEventToken(testEventPublicID), applyInput)
 	if err != nil {
@@ -135,8 +270,8 @@ func TestApplyReassignmentIsIdempotent(t *testing.T) {
 func TestApplyReassignmentDoesNotFindAnotherEventsReassignment(t *testing.T) {
 	t.Parallel()
 
-	service, reassignments := newOperationControl(t)
-	reassignments.EXPECT().FindByID(gomock.Any(), testTenantPublicID, domain.ReassignmentID(testReassignmentID)).
+	service, deps := newOperationControl(t)
+	deps.reassignments.EXPECT().FindByID(gomock.Any(), testTenantPublicID, domain.ReassignmentID(testReassignmentID)).
 		Return(storedReassignment(t, otherEventPublicID, domain.ReassignmentDirected), nil)
 
 	_, err := service.ApplyReassignment(withEventToken(testEventPublicID), applyInput)
@@ -148,8 +283,8 @@ func TestApplyReassignmentDoesNotFindAnotherEventsReassignment(t *testing.T) {
 func TestApplyReassignmentReportsAnUnknownReassignment(t *testing.T) {
 	t.Parallel()
 
-	service, reassignments := newOperationControl(t)
-	reassignments.EXPECT().FindByID(gomock.Any(), gomock.Any(), gomock.Any()).Return(domain.Reassignment{}, repository.ErrReassignmentNotFound)
+	service, deps := newOperationControl(t)
+	deps.reassignments.EXPECT().FindByID(gomock.Any(), gomock.Any(), gomock.Any()).Return(domain.Reassignment{}, repository.ErrReassignmentNotFound)
 
 	_, err := service.ApplyReassignment(withEventToken(testEventPublicID), applyInput)
 	if !errors.Is(err, repository.ErrReassignmentNotFound) {
@@ -160,9 +295,9 @@ func TestApplyReassignmentReportsAnUnknownReassignment(t *testing.T) {
 func TestListReassignments(t *testing.T) {
 	t.Parallel()
 
-	service, reassignments := newOperationControl(t)
+	service, deps := newOperationControl(t)
 	current := []domain.Reassignment{storedReassignment(t, testEventPublicID, domain.ReassignmentApplied)}
-	reassignments.EXPECT().ListCurrent(gomock.Any(), testTenantPublicID, testEventPublicID).Return(current, nil)
+	deps.reassignments.EXPECT().ListCurrent(gomock.Any(), testTenantPublicID, testEventPublicID).Return(current, nil)
 
 	got, err := service.ListReassignments(withEventToken(testEventPublicID), application.ListReassignmentsInput{
 		TenantID: testTenantPublicID,

@@ -6,6 +6,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	kernelv1 "github.com/pj-hoakari/tolo-kernel-proto/gen/tolo/kernel/v1"
 	operationv1 "github.com/pj-hoakari/tolo-operation/gen/tolo/operation/v1"
 )
 
@@ -88,4 +89,40 @@ func GuestRevocation(eventID string, id MessageID, audience Audience) *operation
 	}
 
 	return &operationv1.GuestMessagesUpdate{EventId: eventID, Upserts: nil, RevokedMessageIds: []string{string(id)}}
+}
+
+func NewProtoReassignment(reassignment Reassignment) *operationv1.Reassignment {
+	res := &operationv1.Reassignment{
+		ReassignmentId: string(reassignment.ID),
+		EventId:        reassignment.EventID,
+		StaffUserId:    reassignment.StaffUserID,
+		Target:         nil,
+		Status:         operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_DIRECTED,
+	}
+
+	if reassignment.Status == ReassignmentApplied {
+		res.Status = operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_APPLIED
+	}
+
+	target := reassignment.Target
+	anchor := &kernelv1.GraphAnchor{Target: nil, RoutePosition: nil}
+
+	if position, ok := target.RoutePosition(); ok {
+		anchor.RoutePosition = &position
+	}
+
+	switch target.Kind() {
+	case TargetObservationPoint:
+		res.Target = &operationv1.Reassignment_ObservationPointId{ObservationPointId: target.ID()}
+	case TargetGatePoint:
+		res.Target = &operationv1.Reassignment_GatePointId{GatePointId: target.ID()}
+	case TargetGraphPoint:
+		anchor.Target = &kernelv1.GraphAnchor_PointId{PointId: target.ID()}
+		res.Target = &operationv1.Reassignment_Anchor{Anchor: anchor}
+	case TargetGraphRoute:
+		anchor.Target = &kernelv1.GraphAnchor_RouteId{RouteId: target.ID()}
+		res.Target = &operationv1.Reassignment_Anchor{Anchor: anchor}
+	}
+
+	return res
 }

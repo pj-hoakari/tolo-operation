@@ -176,7 +176,7 @@ func (s *OperationControlService) DirectReassignment(
 		return nil, connectError(ctx, err)
 	}
 
-	return newProtoReassignment(reassignment), nil
+	return domain.NewProtoReassignment(reassignment), nil
 }
 
 func (s *OperationControlService) ApplyReassignment(
@@ -192,7 +192,7 @@ func (s *OperationControlService) ApplyReassignment(
 		return nil, connectError(ctx, err)
 	}
 
-	return newProtoReassignment(reassignment), nil
+	return domain.NewProtoReassignment(reassignment), nil
 }
 
 func (s *OperationControlService) ListReassignments(
@@ -209,46 +209,10 @@ func (s *OperationControlService) ListReassignments(
 
 	res := &operationv1.ListReassignmentsResponse{Reassignments: make([]*operationv1.Reassignment, 0, len(reassignments))}
 	for _, reassignment := range reassignments {
-		res.Reassignments = append(res.Reassignments, newProtoReassignment(reassignment))
+		res.Reassignments = append(res.Reassignments, domain.NewProtoReassignment(reassignment))
 	}
 
 	return res, nil
-}
-
-func newProtoReassignment(reassignment domain.Reassignment) *operationv1.Reassignment {
-	res := &operationv1.Reassignment{
-		ReassignmentId: string(reassignment.ID),
-		EventId:        reassignment.EventID,
-		StaffUserId:    reassignment.StaffUserID,
-		Target:         nil,
-		Status:         operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_DIRECTED,
-	}
-
-	if reassignment.Status == domain.ReassignmentApplied {
-		res.Status = operationv1.ReassignmentStatus_REASSIGNMENT_STATUS_APPLIED
-	}
-
-	target := reassignment.Target
-	anchor := &kernelv1.GraphAnchor{Target: nil, RoutePosition: nil}
-
-	if position, ok := target.RoutePosition(); ok {
-		anchor.RoutePosition = &position
-	}
-
-	switch target.Kind() {
-	case domain.TargetObservationPoint:
-		res.Target = &operationv1.Reassignment_ObservationPointId{ObservationPointId: target.ID()}
-	case domain.TargetGatePoint:
-		res.Target = &operationv1.Reassignment_GatePointId{GatePointId: target.ID()}
-	case domain.TargetGraphPoint:
-		anchor.Target = &kernelv1.GraphAnchor_PointId{PointId: target.ID()}
-		res.Target = &operationv1.Reassignment_Anchor{Anchor: anchor}
-	case domain.TargetGraphRoute:
-		anchor.Target = &kernelv1.GraphAnchor_RouteId{RouteId: target.ID()}
-		res.Target = &operationv1.Reassignment_Anchor{Anchor: anchor}
-	}
-
-	return res
 }
 
 type DeliveryCoordinationService struct {

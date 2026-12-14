@@ -95,15 +95,19 @@ func run() error {
 
 	now := func() time.Time { return time.Now().Truncate(time.Microsecond) }
 	outbox := dbinfra.NewPostgresOutboxRepository(db)
+	states := dbinfra.NewPostgresConnectionStateRepository(db)
+	transactions := dbinfra.NewPostgresTransactor(db)
 
 	serviceRoutes, err := connectinfra.RoutesWithJWTSettings(
 		jwtSettings,
 		application.NewStaffCommunicationService(
-			dbinfra.NewPostgresStaffMessageRepository(db), outbox, dbinfra.NewPostgresTransactor(db), now,
+			dbinfra.NewPostgresStaffMessageRepository(db), outbox, transactions, now,
 		),
-		application.NewOperationControlService(dbinfra.NewPostgresReassignmentRepository(db), now),
+		application.NewOperationControlService(
+			dbinfra.NewPostgresReassignmentRepository(db), states, outbox, transactions, now,
+		),
 		application.NewDeliveryCoordinationService(
-			dbinfra.NewPostgresConnectionStateRepository(db),
+			states,
 			dbinfra.NewPostgresFeedbackRepository(db),
 			outbox,
 			notification.NewLogNotifier(),
