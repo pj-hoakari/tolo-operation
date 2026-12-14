@@ -11,6 +11,7 @@ var StaffCommunicationServicePolicies = authz.Policies{
 	StaffCommunicationServiceSendStaffMessageProcedure:   {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
 	StaffCommunicationServiceRevokeStaffMessageProcedure: {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
 	StaffCommunicationServiceShareGuidanceInfoProcedure:  {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
+	StaffCommunicationServiceSendStaffReportProcedure:    {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
 	StaffCommunicationServiceListStaffMessagesProcedure:  {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.read"}, TokenUses: []string{"event_access", "service"}},
 }
 

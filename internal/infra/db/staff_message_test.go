@@ -52,8 +52,15 @@ func TestPostgresStaffMessageRepositoryRoundTrip(t *testing.T) {
 		t.Fatalf("NewGuidanceInfo: %v", err)
 	}
 
-	if err := repo.Create(ctx, guidance); err != nil {
-		t.Fatalf("Create: %v", err)
+	report, err := domain.NewStaffReport("tenant-message-round-trip", "event-message-round-trip", "staff-2", "gate B is crowded", domain.ReportPriorityHigh, baseTime.Add(time.Second))
+	if err != nil {
+		t.Fatalf("NewStaffReport: %v", err)
+	}
+
+	for _, message := range []domain.StaffMessage{guidance, report} {
+		if err := repo.Create(ctx, message); err != nil {
+			t.Fatalf("Create %s: %v", message.Kind, err)
+		}
 	}
 
 	got, err := repo.ListActive(ctx, "tenant-message-round-trip", "event-message-round-trip", domain.AudiencesVisibleTo(""))
@@ -61,13 +68,25 @@ func TestPostgresStaffMessageRepositoryRoundTrip(t *testing.T) {
 		t.Fatalf("ListActive: %v", err)
 	}
 
-	if len(got) != 1 {
-		t.Fatalf("ListActive returned %d messages, want 1", len(got))
+	if len(got) != 2 {
+		t.Fatalf("ListActive returned %d messages, want 2", len(got))
 	}
 
-	got[0].SentAt = got[0].SentAt.UTC()
-	if !reflect.DeepEqual(got[0], guidance) {
-		t.Errorf("ListActive = %+v, want %+v", got[0], guidance)
+	for i, want := range []domain.StaffMessage{guidance, report} {
+		got[i].SentAt = got[i].SentAt.UTC()
+		if !reflect.DeepEqual(got[i], want) {
+			t.Errorf("ListActive[%d] = %+v, want %+v", i, got[i], want)
+		}
+	}
+
+	var guidancePriorityIsNull bool
+	if err := testDB.GetContext(ctx, &guidancePriorityIsNull,
+		`SELECT priority IS NULL FROM staff_messages WHERE message_id = $1`, string(guidance.ID)); err != nil {
+		t.Fatalf("select guidance priority: %v", err)
+	}
+
+	if !guidancePriorityIsNull {
+		t.Error("guidance info stored a priority, want NULL")
 	}
 }
 
