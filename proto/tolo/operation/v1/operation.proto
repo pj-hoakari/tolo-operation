@@ -203,6 +203,7 @@ message DeliveryPayload {
     FlowProposals flow_proposals = 1;
     LineGuidance line_guidance = 2;
     StaffMessage staff_message = 3;
+    Reassignment reassignment = 4;
   }
 }
 
