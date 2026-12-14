@@ -201,6 +201,7 @@ message DeliveryPayload {
     FlowProposals flow_proposals = 1;  // 大域誘導の提案
     LineGuidance line_guidance = 2;    // 局所行列誘導の案内・提案
     StaffMessage staff_message = 3;    // スタッフメッセージ・誘導情報共有
+    Reassignment reassignment = 4;     // 配置替えの指示・反映（最新の状態）
   }
 }
 
@@ -399,6 +400,13 @@ message DigestEntry {
   Guest Service は自 DB に保持し、ゲストアクセス時に本サービスへ問い合わせない
 - 取り下げ（RevokeStaffMessage）は、audience が GUEST を含む場合に `revoked_message_ids` として同トピックへ publish する
   ListStaffMessages は取り下げ済みメッセージを返さない。復旧 pull の突き合わせでは、返却されるのは有効メッセージの全量であり、受信側は返却に含まれない保持中の message_id を取り下げ扱いにする
+- audience が STAFF を含むスタッフメッセージ（誘導情報共有を含む）は、送信時に `realtime-delivery` トピックへ `DeliveryOrder` を publish する（`payload.staff_message`）
+  宛先は接続状態が開のイベントのスタッフ全員で、送信者も含む。宛先がいなければ publish しない。接続状態が閉のスタッフへの通知（SendPush）は送らない
+  メッセージの保存と同じトランザクションで outbox に積む
+  取り下げは `realtime-delivery` へ publish しない。スタッフアプリは次に一覧を取り直したときに取り下げを反映する
+- 配置替えの指示（DirectReassignment）と、状態が変わった反映（ApplyReassignment）は、`realtime-delivery` トピックへ `DeliveryOrder` を publish する（`payload.reassignment`。ADR-0163）
+  宛先は接続状態が開のイベントのスタッフ全員で、配置替えの対象のスタッフに限らない。宛先がいなければ publish しない。接続状態が閉のスタッフへの通知（SendPush）は送らない
+  配置替えの保存と同じトランザクションで outbox に積む
 - 全 RPC は対象のテナントとイベントをリクエストの `tenant_id` と `event_id` で受け取る（ADR-0040）
   `tenant_id` か `event_id` が空の要求は `invalid_argument` を返す。クレームに `tenant_id`／`event_id` があればリクエストと突合し、不一致は `permission_denied` を返す
   ApplyReassignment は、`reassignment_id` の配置替えが `event_id` のイベントのものでなければ `not_found` を返す
