@@ -24,7 +24,8 @@ package: `tolo.operation.v1`
 | RPC | 説明（ユビキタス言語） | 呼び出し元 | 認可 | 関連ドメインイベント |
 |---|---|---|---|---|
 | DirectReassignment | 配置替え（担当箇所＝観測点・ゲート・任意のグラフ要素）を指示する | スタッフアプリ | `event_access` + events.operate | ReassignmentDirected |
-| ApplyReassignment | 配置変更をシステムに反映する | スタッフアプリ | `event_access` + events.operate | ReassignmentApplied |
+| AcknowledgeReassignment | 配置替えの対象のスタッフが指示を読んだこと（既読）を報告する | スタッフアプリ | `event_access` + events.operate | ReassignmentAcknowledged |
+| ArriveReassignment | 配置替えの対象のスタッフが新しい担当箇所に着いたこと（着任）を報告する | スタッフアプリ | `event_access` + events.operate | ReassignmentArrived |
 | ListReassignments | 配置の現況一覧を返す（管理 UI とスタッフアプリの表示用） | スタッフアプリ、管理 UI | `event_access` + events.read | （参照のみ） |
 
 ゲート開閉（OperateGate）と観測点設定変更（UpdateObservationPointConfig）は観測が直接受ける（Observation）。配置一覧と開閉状態を並べて表示する場合、開閉状態は観測の参照系から取得する
@@ -65,7 +66,8 @@ service StaffCommunicationService {
 
 service OperationControlService {
   rpc DirectReassignment(DirectReassignmentRequest) returns (Reassignment);
-  rpc ApplyReassignment(ApplyReassignmentRequest) returns (Reassignment);
+  rpc AcknowledgeReassignment(AcknowledgeReassignmentRequest) returns (Reassignment);
+  rpc ArriveReassignment(ArriveReassignmentRequest) returns (Reassignment);
   rpc ListReassignments(ListReassignmentsRequest) returns (ListReassignmentsResponse);
 }
 
@@ -159,8 +161,10 @@ message Reassignment {
 }
 enum ReassignmentStatus {
   REASSIGNMENT_STATUS_UNSPECIFIED = 0;
-  REASSIGNMENT_STATUS_DIRECTED = 1;  // 指示済み
-  REASSIGNMENT_STATUS_APPLIED = 2;   // システム反映済み
+  reserved "REASSIGNMENT_STATUS_APPLIED";
+  REASSIGNMENT_STATUS_DIRECTED = 1;      // 指示済み（未読）。アプリの表示は「変更待ち」
+  REASSIGNMENT_STATUS_ARRIVED = 2;       // 着任。アプリの表示は「有効」
+  REASSIGNMENT_STATUS_ACKNOWLEDGED = 3;  // 既読。アプリの表示は「移動中」
 }
 
 message DirectReassignmentRequest {
@@ -173,7 +177,12 @@ message DirectReassignmentRequest {
   }
   string tenant_id = 6;  // 必須。event_id の属するテナント
 }
-message ApplyReassignmentRequest {
+message AcknowledgeReassignmentRequest {
+  string reassignment_id = 1;
+  string event_id = 2;
+  string tenant_id = 3;  // 必須。event_id の属するテナント
+}
+message ArriveReassignmentRequest {
   string reassignment_id = 1;
   string event_id = 2;
   string tenant_id = 3;  // 必須。event_id の属するテナント
@@ -224,7 +233,7 @@ message DeliveryPayload {
     FlowProposals flow_proposals = 1;  // 大域誘導の提案
     LineGuidance line_guidance = 2;    // 局所行列誘導の案内・提案
     StaffMessage staff_message = 3;    // スタッフメッセージ・誘導情報共有・報告
-    Reassignment reassignment = 4;     // 配置替えの指示・反映（最新の状態）
+    Reassignment reassignment = 4;     // 配置替えの指示・既読・着任（最新の状態）
   }
 }
 
@@ -427,12 +436,12 @@ message DigestEntry {
   宛先は接続状態が開のイベントのスタッフ全員で、送信者も含む。宛先がいなければ publish しない。接続状態が閉のスタッフへの通知（SendPush）は送らない
   メッセージの保存と同じトランザクションで outbox に積む
   取り下げは `realtime-delivery` へ publish しない。スタッフアプリは次に一覧を取り直したときに取り下げを反映する
-- 配置替えの指示（DirectReassignment）と、状態が変わった反映（ApplyReassignment）は、`realtime-delivery` トピックへ `DeliveryOrder` を publish する（`payload.reassignment`。ADR-0163）
+- 配置替えの指示（DirectReassignment）と、状態を変えた既読と着任の報告（AcknowledgeReassignment、ArriveReassignment）は、`realtime-delivery` トピックへ `DeliveryOrder` を publish する（`payload.reassignment`。ADR-0163、ADR-0164）
   宛先は接続状態が開のイベントのスタッフ全員で、配置替えの対象のスタッフに限らない。宛先がいなければ publish しない。接続状態が閉のスタッフへの通知（SendPush）は送らない
   配置替えの保存と同じトランザクションで outbox に積む
 - 全 RPC は対象のテナントとイベントをリクエストの `tenant_id` と `event_id` で受け取る（ADR-0040）
   `tenant_id` か `event_id` が空の要求は `invalid_argument` を返す。クレームに `tenant_id`／`event_id` があればリクエストと突合し、不一致は `permission_denied` を返す
-  ApplyReassignment は、`reassignment_id` の配置替えが `event_id` のイベントのものでなければ `not_found` を返す
+  AcknowledgeReassignment と ArriveReassignment は、`reassignment_id` の配置替えが `event_id` のイベントのものでなければ `not_found` を返す
   UpdateConnectionState は、`user_id` がクレームの `sub` と一致しなければ `permission_denied` を返す
 - マシン起点の `token_use=service` で呼ばれる ListStaffMessages（Guest Service の復旧 pull）、RecordFeedbackValues と RequestProposalDelivery（観測サイクル）はクレームを持たず、突合できない。3 つのメソッドはこの場合に境界の強制を要さないメソッドとし（service_gateway.md の「サービス側の検証規約」、ADR-0102、ADR-0103）、`event_id` が `tenant_id` に属するかを確かめずに、`tenant_id` と `event_id` の組で区切った区画だけを読み書きする
   組を誤った RequestProposalDelivery は、宛先のスタッフが見つからず、どこにも配送しない
@@ -446,6 +455,11 @@ message DigestEntry {
 - 取り下げ（RevokeStaffMessage）は、`events.operate` を持つスタッフなら送信者でなくてもできる。誤送や不要になった案内を、送信者が不在でも撤回できるようにするためである
 - ListStaffMessages の audience による絞り込みは次のとおりとする。並びは送信時刻の古い順
   STAFF はスタッフ宛てと両方宛て、GUEST はゲスト宛てと両方宛て、BOTH は両方宛てだけ、UNSPECIFIED はすべてを返す
+- 配置替えの状態は指示済み（未読）、既読、着任の順に進み、前の状態へは戻らない（ADR-0164）
+  AcknowledgeReassignment は指示済みを既読へ、ArriveReassignment は指示済みまたは既読を着任へ進める。既読を経なくてよい
+  2 つの RPC は次の順に検査する。配置替えがなければ `not_found`、トークンの `sub` が配置替えの `staff_user_id` と一致しなければ `permission_denied`、着任の配置替えへの AcknowledgeReassignment は `failed_precondition` を返す
+  現在の状態と同じ状態へ進める要求は、何も変えずに配置替えを返し、publish しない
+  配置替えを取り消すときは、新しい配置替えを指示する
 - ListReassignments は、スタッフごとに指示時刻が最も新しい配置替えを 1 件ずつ返す（配置の現況）
 - publish（`guest-messages`・`realtime-delivery`）にはイベント単位の順序キーを付与する（トピック規約。spec-base/README.md）
 - 提案配信の宛先はスタッフのみ。ゲストへの誘導情報は、提案を受けたスタッフがゲスト向けメッセージとして手動配信する（システムによる自動転送はしない）
