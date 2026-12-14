@@ -146,6 +146,44 @@ func TestShareGuidanceInfoStoresAStaffOnlyGuidanceMessage(t *testing.T) {
 	}
 }
 
+func TestSendStaffReportStoresAStaffOnlyReportWithItsPriority(t *testing.T) {
+	t.Parallel()
+
+	service, deps := newStaffCommunicationWithOutbox(t)
+	deps.messages.EXPECT().Create(gomock.Any(), gomock.Any()).Return(nil)
+	deps.states.EXPECT().ListByEvent(gomock.Any(), testTenantPublicID, testEventPublicID).Return(nil, nil)
+
+	message, err := service.SendStaffReport(withEventToken(testEventPublicID), application.SendStaffReportInput{
+		TenantID: testTenantPublicID,
+		EventID:  testEventPublicID,
+		Body:     "gate B is crowded",
+		Priority: domain.ReportPriorityHigh,
+	})
+	if err != nil {
+		t.Fatalf("SendStaffReport: %v", err)
+	}
+
+	if message.Kind != domain.MessageKindReport || message.Audience != domain.AudienceStaff ||
+		message.Priority != domain.ReportPriorityHigh || message.SenderUserID != testSubject {
+		t.Errorf("SendStaffReport = %+v, want a high-priority staff report from the token subject", message)
+	}
+}
+
+func TestSendStaffReportWithoutAPriorityStoresNothing(t *testing.T) {
+	t.Parallel()
+
+	service, _ := newStaffCommunication(t)
+
+	_, err := service.SendStaffReport(withEventToken(testEventPublicID), application.SendStaffReportInput{
+		TenantID: testTenantPublicID,
+		EventID:  testEventPublicID,
+		Body:     "gate B is crowded",
+	})
+	if !errors.Is(err, domain.ErrPriorityRequired) {
+		t.Errorf("SendStaffReport error = %v, want %v", err, domain.ErrPriorityRequired)
+	}
+}
+
 func TestRevokeStaffMessage(t *testing.T) {
 	t.Parallel()
 
@@ -247,6 +285,13 @@ func TestStaffCommunicationChecksTheRequestScope(t *testing.T) {
 		},
 		"share": func(service *application.StaffCommunicationService, ctx context.Context, tenantID, eventID string) error {
 			_, err := service.ShareGuidanceInfo(ctx, application.ShareGuidanceInfoInput{TenantID: tenantID, EventID: eventID, Body: "hi"})
+
+			return err
+		},
+		"report": func(service *application.StaffCommunicationService, ctx context.Context, tenantID, eventID string) error {
+			_, err := service.SendStaffReport(ctx, application.SendStaffReportInput{
+				TenantID: tenantID, EventID: eventID, Body: "hi", Priority: domain.ReportPriorityLow,
+			})
 
 			return err
 		},

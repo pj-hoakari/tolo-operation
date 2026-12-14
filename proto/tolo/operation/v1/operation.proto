@@ -28,6 +28,13 @@ service StaffCommunicationService {
       token_uses: "event_access"
     };
   }
+  rpc SendStaffReport(SendStaffReportRequest) returns (StaffMessage) {
+    option (authz.v1.auth_policy) = {
+      level: AUTH_LEVEL_AUTHENTICATED
+      required_scopes: "events.operate"
+      token_uses: "event_access"
+    };
+  }
   rpc ListStaffMessages(ListStaffMessagesRequest) returns (ListStaffMessagesResponse) {
     option (authz.v1.auth_policy) = {
       level: AUTH_LEVEL_AUTHENTICATED
@@ -95,6 +102,21 @@ message StaffMessage {
   Audience audience = 4;
   string body = 5;
   google.protobuf.Timestamp sent_at = 6;
+  StaffMessageKind kind = 7;
+  ReportPriority priority = 8;
+}
+enum StaffMessageKind {
+  STAFF_MESSAGE_KIND_UNSPECIFIED = 0;
+  STAFF_MESSAGE_KIND_NORMAL = 1;
+  STAFF_MESSAGE_KIND_GUIDANCE_INFO = 2;
+  STAFF_MESSAGE_KIND_REPORT = 3;
+}
+enum ReportPriority {
+  REPORT_PRIORITY_UNSPECIFIED = 0;
+  REPORT_PRIORITY_LOW = 1;
+  REPORT_PRIORITY_MEDIUM = 2;
+  REPORT_PRIORITY_HIGH = 3;
+  REPORT_PRIORITY_CRITICAL = 4;
 }
 enum Audience {
   AUDIENCE_UNSPECIFIED = 0;
@@ -120,6 +142,12 @@ message ShareGuidanceInfoRequest {
   string event_id = 1;
   string body = 2;
   repeated string related_route_ids = 3;
+  string tenant_id = 4;
+}
+message SendStaffReportRequest {
+  string event_id = 1;
+  string body = 2;
+  ReportPriority priority = 3;
   string tenant_id = 4;
 }
 message ListStaffMessagesRequest {

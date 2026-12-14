@@ -29,6 +29,7 @@ type fakeStaffCommunication struct {
 	sendInput   application.SendStaffMessageInput
 	revokeInput application.RevokeStaffMessageInput
 	shareInput  application.ShareGuidanceInfoInput
+	reportInput application.SendStaffReportInput
 	listInput   application.ListStaffMessagesInput
 	message     domain.StaffMessage
 	messages    []domain.StaffMessage
@@ -49,6 +50,12 @@ func (f *fakeStaffCommunication) RevokeStaffMessage(_ context.Context, input app
 
 func (f *fakeStaffCommunication) ShareGuidanceInfo(_ context.Context, input application.ShareGuidanceInfoInput) (domain.StaffMessage, error) {
 	f.shareInput = input
+
+	return f.message, f.err
+}
+
+func (f *fakeStaffCommunication) SendStaffReport(_ context.Context, input application.SendStaffReportInput) (domain.StaffMessage, error) {
+	f.reportInput = input
 
 	return f.message, f.err
 }
@@ -146,6 +153,56 @@ func TestShareGuidanceInfo(t *testing.T) {
 
 	if res.GetAudience() != operationv1.Audience_AUDIENCE_STAFF {
 		t.Errorf("audience = %v, want %v", res.GetAudience(), operationv1.Audience_AUDIENCE_STAFF)
+	}
+}
+
+func TestSendStaffReport(t *testing.T) {
+	t.Parallel()
+
+	useCases := &fakeStaffCommunication{message: domain.StaffMessage{
+		ID:       testMessageID,
+		Kind:     domain.MessageKindReport,
+		Audience: domain.AudienceStaff,
+		Body:     "gate B is crowded",
+		Priority: domain.ReportPriorityCritical,
+	}}
+	client, authorization := newStaffCommunicationClient(t, staffToken("events.operate"), useCases)
+
+	res, err := client.SendStaffReport(authorized(authorization), &operationv1.SendStaffReportRequest{
+		TenantId: testTenantPublicID,
+		EventId:  testEventPublicID,
+		Body:     "gate B is crowded",
+		Priority: operationv1.ReportPriority_REPORT_PRIORITY_CRITICAL,
+	})
+	if err != nil {
+		t.Fatalf("SendStaffReport: %v", err)
+	}
+
+	wantInput := application.SendStaffReportInput{
+		TenantID: testTenantPublicID,
+		EventID:  testEventPublicID,
+		Body:     "gate B is crowded",
+		Priority: domain.ReportPriorityCritical,
+	}
+	if useCases.reportInput != wantInput {
+		t.Errorf("input = %+v, want %+v", useCases.reportInput, wantInput)
+	}
+
+	if res.GetKind() != operationv1.StaffMessageKind_STAFF_MESSAGE_KIND_REPORT ||
+		res.GetPriority() != operationv1.ReportPriority_REPORT_PRIORITY_CRITICAL ||
+		res.GetAudience() != operationv1.Audience_AUDIENCE_STAFF {
+		t.Errorf("SendStaffReport = %v, want a critical staff report", res)
+	}
+}
+
+func TestSendStaffReportWithoutAPriorityIsAnInvalidArgument(t *testing.T) {
+	t.Parallel()
+
+	client, authorization := newStaffCommunicationClient(t, staffToken("events.operate"), &fakeStaffCommunication{err: domain.ErrPriorityRequired})
+
+	_, err := client.SendStaffReport(authorized(authorization), &operationv1.SendStaffReportRequest{EventId: testEventPublicID})
+	if got := connectrpc.CodeOf(err); got != connectrpc.CodeInvalidArgument {
+		t.Errorf("SendStaffReport error code = %v, want %v", got, connectrpc.CodeInvalidArgument)
 	}
 }
 
@@ -278,9 +335,10 @@ func TestStaffCommunicationScopeErrors(t *testing.T) {
 		_, sendErr := client.SendStaffMessage(ctx, &operationv1.SendStaffMessageRequest{})
 		_, revokeErr := client.RevokeStaffMessage(ctx, &operationv1.RevokeStaffMessageRequest{})
 		_, shareErr := client.ShareGuidanceInfo(ctx, &operationv1.ShareGuidanceInfoRequest{})
+		_, reportErr := client.SendStaffReport(ctx, &operationv1.SendStaffReportRequest{})
 		_, listErr := client.ListStaffMessages(ctx, &operationv1.ListStaffMessagesRequest{})
 
-		for name, err := range map[string]error{"send": sendErr, "revoke": revokeErr, "share": shareErr, "list": listErr} {
+		for name, err := range map[string]error{"send": sendErr, "revoke": revokeErr, "share": shareErr, "report": reportErr, "list": listErr} {
 			if got := connectrpc.CodeOf(err); got != tt.code {
 				t.Errorf("%v: %s error code = %v, want %v", tt.err, name, got, tt.code)
 			}

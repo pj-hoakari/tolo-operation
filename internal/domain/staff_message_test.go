@@ -113,6 +113,38 @@ func TestNewGuidanceInfoRejectsABlankRouteID(t *testing.T) {
 	}
 }
 
+func TestNewStaffReport(t *testing.T) {
+	t.Parallel()
+
+	message, err := domain.NewStaffReport("tenant", "event", "staff-1", " gate B is crowded\nsend two staff ", domain.ReportPriorityCritical, sentAt)
+	if err != nil {
+		t.Fatalf("NewStaffReport: %v", err)
+	}
+
+	assertMessage(t, message, domain.StaffMessage{
+		ID:              message.ID,
+		TenantPublicID:  "tenant",
+		EventID:         "event",
+		SenderUserID:    "staff-1",
+		Kind:            domain.MessageKindReport,
+		Audience:        domain.AudienceStaff,
+		Body:            "gate B is crowded\nsend two staff",
+		RelatedRouteIDs: []string{},
+		Priority:        domain.ReportPriorityCritical,
+		SentAt:          sentAt,
+	})
+}
+
+func TestNewStaffReportRequiresAPriority(t *testing.T) {
+	t.Parallel()
+
+	for _, priority := range []domain.ReportPriority{"", "urgent"} {
+		if _, err := domain.NewStaffReport("tenant", "event", "staff-1", "gate B is crowded", priority, sentAt); !errors.Is(err, domain.ErrPriorityRequired) {
+			t.Errorf("NewStaffReport(%q) error = %v, want %v", priority, err, domain.ErrPriorityRequired)
+		}
+	}
+}
+
 func TestAudiencesVisibleTo(t *testing.T) {
 	t.Parallel()
 

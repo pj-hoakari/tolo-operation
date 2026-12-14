@@ -24,6 +24,113 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type StaffMessageKind int32
+
+const (
+	StaffMessageKind_STAFF_MESSAGE_KIND_UNSPECIFIED   StaffMessageKind = 0
+	StaffMessageKind_STAFF_MESSAGE_KIND_NORMAL        StaffMessageKind = 1
+	StaffMessageKind_STAFF_MESSAGE_KIND_GUIDANCE_INFO StaffMessageKind = 2
+	StaffMessageKind_STAFF_MESSAGE_KIND_REPORT        StaffMessageKind = 3
+)
+
+// Enum value maps for StaffMessageKind.
+var (
+	StaffMessageKind_name = map[int32]string{
+		0: "STAFF_MESSAGE_KIND_UNSPECIFIED",
+		1: "STAFF_MESSAGE_KIND_NORMAL",
+		2: "STAFF_MESSAGE_KIND_GUIDANCE_INFO",
+		3: "STAFF_MESSAGE_KIND_REPORT",
+	}
+	StaffMessageKind_value = map[string]int32{
+		"STAFF_MESSAGE_KIND_UNSPECIFIED":   0,
+		"STAFF_MESSAGE_KIND_NORMAL":        1,
+		"STAFF_MESSAGE_KIND_GUIDANCE_INFO": 2,
+		"STAFF_MESSAGE_KIND_REPORT":        3,
+	}
+)
+
+func (x StaffMessageKind) Enum() *StaffMessageKind {
+	p := new(StaffMessageKind)
+	*p = x
+	return p
+}
+
+func (x StaffMessageKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (StaffMessageKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_tolo_operation_v1_operation_proto_enumTypes[0].Descriptor()
+}
+
+func (StaffMessageKind) Type() protoreflect.EnumType {
+	return &file_tolo_operation_v1_operation_proto_enumTypes[0]
+}
+
+func (x StaffMessageKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use StaffMessageKind.Descriptor instead.
+func (StaffMessageKind) EnumDescriptor() ([]byte, []int) {
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{0}
+}
+
+type ReportPriority int32
+
+const (
+	ReportPriority_REPORT_PRIORITY_UNSPECIFIED ReportPriority = 0
+	ReportPriority_REPORT_PRIORITY_LOW         ReportPriority = 1
+	ReportPriority_REPORT_PRIORITY_MEDIUM      ReportPriority = 2
+	ReportPriority_REPORT_PRIORITY_HIGH        ReportPriority = 3
+	ReportPriority_REPORT_PRIORITY_CRITICAL    ReportPriority = 4
+)
+
+// Enum value maps for ReportPriority.
+var (
+	ReportPriority_name = map[int32]string{
+		0: "REPORT_PRIORITY_UNSPECIFIED",
+		1: "REPORT_PRIORITY_LOW",
+		2: "REPORT_PRIORITY_MEDIUM",
+		3: "REPORT_PRIORITY_HIGH",
+		4: "REPORT_PRIORITY_CRITICAL",
+	}
+	ReportPriority_value = map[string]int32{
+		"REPORT_PRIORITY_UNSPECIFIED": 0,
+		"REPORT_PRIORITY_LOW":         1,
+		"REPORT_PRIORITY_MEDIUM":      2,
+		"REPORT_PRIORITY_HIGH":        3,
+		"REPORT_PRIORITY_CRITICAL":    4,
+	}
+)
+
+func (x ReportPriority) Enum() *ReportPriority {
+	p := new(ReportPriority)
+	*p = x
+	return p
+}
+
+func (x ReportPriority) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ReportPriority) Descriptor() protoreflect.EnumDescriptor {
+	return file_tolo_operation_v1_operation_proto_enumTypes[1].Descriptor()
+}
+
+func (ReportPriority) Type() protoreflect.EnumType {
+	return &file_tolo_operation_v1_operation_proto_enumTypes[1]
+}
+
+func (x ReportPriority) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ReportPriority.Descriptor instead.
+func (ReportPriority) EnumDescriptor() ([]byte, []int) {
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{1}
+}
+
 type Audience int32
 
 const (
@@ -60,11 +167,11 @@ func (x Audience) String() string {
 }
 
 func (Audience) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_operation_v1_operation_proto_enumTypes[0].Descriptor()
+	return file_tolo_operation_v1_operation_proto_enumTypes[2].Descriptor()
 }
 
 func (Audience) Type() protoreflect.EnumType {
-	return &file_tolo_operation_v1_operation_proto_enumTypes[0]
+	return &file_tolo_operation_v1_operation_proto_enumTypes[2]
 }
 
 func (x Audience) Number() protoreflect.EnumNumber {
@@ -73,7 +180,7 @@ func (x Audience) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Audience.Descriptor instead.
 func (Audience) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{0}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{2}
 }
 
 type ReassignmentStatus int32
@@ -109,11 +216,11 @@ func (x ReassignmentStatus) String() string {
 }
 
 func (ReassignmentStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_operation_v1_operation_proto_enumTypes[1].Descriptor()
+	return file_tolo_operation_v1_operation_proto_enumTypes[3].Descriptor()
 }
 
 func (ReassignmentStatus) Type() protoreflect.EnumType {
-	return &file_tolo_operation_v1_operation_proto_enumTypes[1]
+	return &file_tolo_operation_v1_operation_proto_enumTypes[3]
 }
 
 func (x ReassignmentStatus) Number() protoreflect.EnumNumber {
@@ -122,7 +229,7 @@ func (x ReassignmentStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ReassignmentStatus.Descriptor instead.
 func (ReassignmentStatus) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{1}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{3}
 }
 
 type RouteDirection int32
@@ -161,11 +268,11 @@ func (x RouteDirection) String() string {
 }
 
 func (RouteDirection) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_operation_v1_operation_proto_enumTypes[2].Descriptor()
+	return file_tolo_operation_v1_operation_proto_enumTypes[4].Descriptor()
 }
 
 func (RouteDirection) Type() protoreflect.EnumType {
-	return &file_tolo_operation_v1_operation_proto_enumTypes[2]
+	return &file_tolo_operation_v1_operation_proto_enumTypes[4]
 }
 
 func (x RouteDirection) Number() protoreflect.EnumNumber {
@@ -174,7 +281,7 @@ func (x RouteDirection) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RouteDirection.Descriptor instead.
 func (RouteDirection) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{2}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{4}
 }
 
 type DirectionChange int32
@@ -216,11 +323,11 @@ func (x DirectionChange) String() string {
 }
 
 func (DirectionChange) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_operation_v1_operation_proto_enumTypes[3].Descriptor()
+	return file_tolo_operation_v1_operation_proto_enumTypes[5].Descriptor()
 }
 
 func (DirectionChange) Type() protoreflect.EnumType {
-	return &file_tolo_operation_v1_operation_proto_enumTypes[3]
+	return &file_tolo_operation_v1_operation_proto_enumTypes[5]
 }
 
 func (x DirectionChange) Number() protoreflect.EnumNumber {
@@ -229,7 +336,7 @@ func (x DirectionChange) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use DirectionChange.Descriptor instead.
 func (DirectionChange) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{3}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{5}
 }
 
 type RestrictionAction int32
@@ -268,11 +375,11 @@ func (x RestrictionAction) String() string {
 }
 
 func (RestrictionAction) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_operation_v1_operation_proto_enumTypes[4].Descriptor()
+	return file_tolo_operation_v1_operation_proto_enumTypes[6].Descriptor()
 }
 
 func (RestrictionAction) Type() protoreflect.EnumType {
-	return &file_tolo_operation_v1_operation_proto_enumTypes[4]
+	return &file_tolo_operation_v1_operation_proto_enumTypes[6]
 }
 
 func (x RestrictionAction) Number() protoreflect.EnumNumber {
@@ -281,7 +388,7 @@ func (x RestrictionAction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RestrictionAction.Descriptor instead.
 func (RestrictionAction) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{4}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{6}
 }
 
 type RestrictionReason int32
@@ -326,11 +433,11 @@ func (x RestrictionReason) String() string {
 }
 
 func (RestrictionReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_operation_v1_operation_proto_enumTypes[5].Descriptor()
+	return file_tolo_operation_v1_operation_proto_enumTypes[7].Descriptor()
 }
 
 func (RestrictionReason) Type() protoreflect.EnumType {
-	return &file_tolo_operation_v1_operation_proto_enumTypes[5]
+	return &file_tolo_operation_v1_operation_proto_enumTypes[7]
 }
 
 func (x RestrictionReason) Number() protoreflect.EnumNumber {
@@ -339,7 +446,7 @@ func (x RestrictionReason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RestrictionReason.Descriptor instead.
 func (RestrictionReason) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{5}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{7}
 }
 
 type BoundaryAction int32
@@ -378,11 +485,11 @@ func (x BoundaryAction) String() string {
 }
 
 func (BoundaryAction) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_operation_v1_operation_proto_enumTypes[6].Descriptor()
+	return file_tolo_operation_v1_operation_proto_enumTypes[8].Descriptor()
 }
 
 func (BoundaryAction) Type() protoreflect.EnumType {
-	return &file_tolo_operation_v1_operation_proto_enumTypes[6]
+	return &file_tolo_operation_v1_operation_proto_enumTypes[8]
 }
 
 func (x BoundaryAction) Number() protoreflect.EnumNumber {
@@ -391,7 +498,7 @@ func (x BoundaryAction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use BoundaryAction.Descriptor instead.
 func (BoundaryAction) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{6}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{8}
 }
 
 type QueueChangeKind int32
@@ -433,11 +540,11 @@ func (x QueueChangeKind) String() string {
 }
 
 func (QueueChangeKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_operation_v1_operation_proto_enumTypes[7].Descriptor()
+	return file_tolo_operation_v1_operation_proto_enumTypes[9].Descriptor()
 }
 
 func (QueueChangeKind) Type() protoreflect.EnumType {
-	return &file_tolo_operation_v1_operation_proto_enumTypes[7]
+	return &file_tolo_operation_v1_operation_proto_enumTypes[9]
 }
 
 func (x QueueChangeKind) Number() protoreflect.EnumNumber {
@@ -446,7 +553,7 @@ func (x QueueChangeKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use QueueChangeKind.Descriptor instead.
 func (QueueChangeKind) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{7}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{9}
 }
 
 type LaneAction int32
@@ -482,11 +589,11 @@ func (x LaneAction) String() string {
 }
 
 func (LaneAction) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_operation_v1_operation_proto_enumTypes[8].Descriptor()
+	return file_tolo_operation_v1_operation_proto_enumTypes[10].Descriptor()
 }
 
 func (LaneAction) Type() protoreflect.EnumType {
-	return &file_tolo_operation_v1_operation_proto_enumTypes[8]
+	return &file_tolo_operation_v1_operation_proto_enumTypes[10]
 }
 
 func (x LaneAction) Number() protoreflect.EnumNumber {
@@ -495,7 +602,7 @@ func (x LaneAction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use LaneAction.Descriptor instead.
 func (LaneAction) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{8}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{10}
 }
 
 type StaffMessage struct {
@@ -506,6 +613,8 @@ type StaffMessage struct {
 	Audience      Audience               `protobuf:"varint,4,opt,name=audience,proto3,enum=tolo.operation.v1.Audience" json:"audience,omitempty"`
 	Body          string                 `protobuf:"bytes,5,opt,name=body,proto3" json:"body,omitempty"`
 	SentAt        *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=sent_at,json=sentAt,proto3" json:"sent_at,omitempty"`
+	Kind          StaffMessageKind       `protobuf:"varint,7,opt,name=kind,proto3,enum=tolo.operation.v1.StaffMessageKind" json:"kind,omitempty"`
+	Priority      ReportPriority         `protobuf:"varint,8,opt,name=priority,proto3,enum=tolo.operation.v1.ReportPriority" json:"priority,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -580,6 +689,20 @@ func (x *StaffMessage) GetSentAt() *timestamppb.Timestamp {
 		return x.SentAt
 	}
 	return nil
+}
+
+func (x *StaffMessage) GetKind() StaffMessageKind {
+	if x != nil {
+		return x.Kind
+	}
+	return StaffMessageKind_STAFF_MESSAGE_KIND_UNSPECIFIED
+}
+
+func (x *StaffMessage) GetPriority() ReportPriority {
+	if x != nil {
+		return x.Priority
+	}
+	return ReportPriority_REPORT_PRIORITY_UNSPECIFIED
 }
 
 type SendStaffMessageRequest struct {
@@ -814,6 +937,74 @@ func (x *ShareGuidanceInfoRequest) GetTenantId() string {
 	return ""
 }
 
+type SendStaffReportRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EventId       string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	Body          string                 `protobuf:"bytes,2,opt,name=body,proto3" json:"body,omitempty"`
+	Priority      ReportPriority         `protobuf:"varint,3,opt,name=priority,proto3,enum=tolo.operation.v1.ReportPriority" json:"priority,omitempty"`
+	TenantId      string                 `protobuf:"bytes,4,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendStaffReportRequest) Reset() {
+	*x = SendStaffReportRequest{}
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendStaffReportRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendStaffReportRequest) ProtoMessage() {}
+
+func (x *SendStaffReportRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendStaffReportRequest.ProtoReflect.Descriptor instead.
+func (*SendStaffReportRequest) Descriptor() ([]byte, []int) {
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SendStaffReportRequest) GetEventId() string {
+	if x != nil {
+		return x.EventId
+	}
+	return ""
+}
+
+func (x *SendStaffReportRequest) GetBody() string {
+	if x != nil {
+		return x.Body
+	}
+	return ""
+}
+
+func (x *SendStaffReportRequest) GetPriority() ReportPriority {
+	if x != nil {
+		return x.Priority
+	}
+	return ReportPriority_REPORT_PRIORITY_UNSPECIFIED
+}
+
+func (x *SendStaffReportRequest) GetTenantId() string {
+	if x != nil {
+		return x.TenantId
+	}
+	return ""
+}
+
 type ListStaffMessagesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	EventId       string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
@@ -825,7 +1016,7 @@ type ListStaffMessagesRequest struct {
 
 func (x *ListStaffMessagesRequest) Reset() {
 	*x = ListStaffMessagesRequest{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[5]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -837,7 +1028,7 @@ func (x *ListStaffMessagesRequest) String() string {
 func (*ListStaffMessagesRequest) ProtoMessage() {}
 
 func (x *ListStaffMessagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[5]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -850,7 +1041,7 @@ func (x *ListStaffMessagesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListStaffMessagesRequest.ProtoReflect.Descriptor instead.
 func (*ListStaffMessagesRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{5}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListStaffMessagesRequest) GetEventId() string {
@@ -883,7 +1074,7 @@ type ListStaffMessagesResponse struct {
 
 func (x *ListStaffMessagesResponse) Reset() {
 	*x = ListStaffMessagesResponse{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[6]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -895,7 +1086,7 @@ func (x *ListStaffMessagesResponse) String() string {
 func (*ListStaffMessagesResponse) ProtoMessage() {}
 
 func (x *ListStaffMessagesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[6]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -908,7 +1099,7 @@ func (x *ListStaffMessagesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListStaffMessagesResponse.ProtoReflect.Descriptor instead.
 func (*ListStaffMessagesResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{6}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListStaffMessagesResponse) GetMessages() []*StaffMessage {
@@ -936,7 +1127,7 @@ type Reassignment struct {
 
 func (x *Reassignment) Reset() {
 	*x = Reassignment{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[7]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -948,7 +1139,7 @@ func (x *Reassignment) String() string {
 func (*Reassignment) ProtoMessage() {}
 
 func (x *Reassignment) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[7]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -961,7 +1152,7 @@ func (x *Reassignment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Reassignment.ProtoReflect.Descriptor instead.
 func (*Reassignment) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{7}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Reassignment) GetReassignmentId() string {
@@ -1065,7 +1256,7 @@ type DirectReassignmentRequest struct {
 
 func (x *DirectReassignmentRequest) Reset() {
 	*x = DirectReassignmentRequest{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[8]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1077,7 +1268,7 @@ func (x *DirectReassignmentRequest) String() string {
 func (*DirectReassignmentRequest) ProtoMessage() {}
 
 func (x *DirectReassignmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[8]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1090,7 +1281,7 @@ func (x *DirectReassignmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectReassignmentRequest.ProtoReflect.Descriptor instead.
 func (*DirectReassignmentRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{8}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DirectReassignmentRequest) GetEventId() string {
@@ -1181,7 +1372,7 @@ type ApplyReassignmentRequest struct {
 
 func (x *ApplyReassignmentRequest) Reset() {
 	*x = ApplyReassignmentRequest{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[9]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1193,7 +1384,7 @@ func (x *ApplyReassignmentRequest) String() string {
 func (*ApplyReassignmentRequest) ProtoMessage() {}
 
 func (x *ApplyReassignmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[9]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1206,7 +1397,7 @@ func (x *ApplyReassignmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyReassignmentRequest.ProtoReflect.Descriptor instead.
 func (*ApplyReassignmentRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{9}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ApplyReassignmentRequest) GetReassignmentId() string {
@@ -1240,7 +1431,7 @@ type ListReassignmentsRequest struct {
 
 func (x *ListReassignmentsRequest) Reset() {
 	*x = ListReassignmentsRequest{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[10]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1252,7 +1443,7 @@ func (x *ListReassignmentsRequest) String() string {
 func (*ListReassignmentsRequest) ProtoMessage() {}
 
 func (x *ListReassignmentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[10]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1265,7 +1456,7 @@ func (x *ListReassignmentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListReassignmentsRequest.ProtoReflect.Descriptor instead.
 func (*ListReassignmentsRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{10}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListReassignmentsRequest) GetEventId() string {
@@ -1291,7 +1482,7 @@ type ListReassignmentsResponse struct {
 
 func (x *ListReassignmentsResponse) Reset() {
 	*x = ListReassignmentsResponse{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[11]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1303,7 +1494,7 @@ func (x *ListReassignmentsResponse) String() string {
 func (*ListReassignmentsResponse) ProtoMessage() {}
 
 func (x *ListReassignmentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[11]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1316,7 +1507,7 @@ func (x *ListReassignmentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListReassignmentsResponse.ProtoReflect.Descriptor instead.
 func (*ListReassignmentsResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{11}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListReassignmentsResponse) GetReassignments() []*Reassignment {
@@ -1341,7 +1532,7 @@ type RequestProposalDeliveryRequest struct {
 
 func (x *RequestProposalDeliveryRequest) Reset() {
 	*x = RequestProposalDeliveryRequest{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[12]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1353,7 +1544,7 @@ func (x *RequestProposalDeliveryRequest) String() string {
 func (*RequestProposalDeliveryRequest) ProtoMessage() {}
 
 func (x *RequestProposalDeliveryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[12]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1366,7 +1557,7 @@ func (x *RequestProposalDeliveryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestProposalDeliveryRequest.ProtoReflect.Descriptor instead.
 func (*RequestProposalDeliveryRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{12}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *RequestProposalDeliveryRequest) GetEventId() string {
@@ -1435,7 +1626,7 @@ type RequestProposalDeliveryResponse struct {
 
 func (x *RequestProposalDeliveryResponse) Reset() {
 	*x = RequestProposalDeliveryResponse{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[13]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1447,7 +1638,7 @@ func (x *RequestProposalDeliveryResponse) String() string {
 func (*RequestProposalDeliveryResponse) ProtoMessage() {}
 
 func (x *RequestProposalDeliveryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[13]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1460,7 +1651,7 @@ func (x *RequestProposalDeliveryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestProposalDeliveryResponse.ProtoReflect.Descriptor instead.
 func (*RequestProposalDeliveryResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{13}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RequestProposalDeliveryResponse) GetDeliveryId() string {
@@ -1495,7 +1686,7 @@ type RecordFeedbackValuesRequest struct {
 
 func (x *RecordFeedbackValuesRequest) Reset() {
 	*x = RecordFeedbackValuesRequest{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[14]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1507,7 +1698,7 @@ func (x *RecordFeedbackValuesRequest) String() string {
 func (*RecordFeedbackValuesRequest) ProtoMessage() {}
 
 func (x *RecordFeedbackValuesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[14]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1520,7 +1711,7 @@ func (x *RecordFeedbackValuesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordFeedbackValuesRequest.ProtoReflect.Descriptor instead.
 func (*RecordFeedbackValuesRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{14}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *RecordFeedbackValuesRequest) GetEventId() string {
@@ -1552,7 +1743,7 @@ type RecordFeedbackValuesResponse struct {
 
 func (x *RecordFeedbackValuesResponse) Reset() {
 	*x = RecordFeedbackValuesResponse{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[15]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1564,7 +1755,7 @@ func (x *RecordFeedbackValuesResponse) String() string {
 func (*RecordFeedbackValuesResponse) ProtoMessage() {}
 
 func (x *RecordFeedbackValuesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[15]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1577,7 +1768,7 @@ func (x *RecordFeedbackValuesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordFeedbackValuesResponse.ProtoReflect.Descriptor instead.
 func (*RecordFeedbackValuesResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{15}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{16}
 }
 
 type DeliveryOrder struct {
@@ -1592,7 +1783,7 @@ type DeliveryOrder struct {
 
 func (x *DeliveryOrder) Reset() {
 	*x = DeliveryOrder{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[16]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1604,7 +1795,7 @@ func (x *DeliveryOrder) String() string {
 func (*DeliveryOrder) ProtoMessage() {}
 
 func (x *DeliveryOrder) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[16]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1617,7 +1808,7 @@ func (x *DeliveryOrder) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeliveryOrder.ProtoReflect.Descriptor instead.
 func (*DeliveryOrder) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{16}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DeliveryOrder) GetDeliveryId() string {
@@ -1663,7 +1854,7 @@ type DeliveryPayload struct {
 
 func (x *DeliveryPayload) Reset() {
 	*x = DeliveryPayload{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[17]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1675,7 +1866,7 @@ func (x *DeliveryPayload) String() string {
 func (*DeliveryPayload) ProtoMessage() {}
 
 func (x *DeliveryPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[17]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1688,7 +1879,7 @@ func (x *DeliveryPayload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeliveryPayload.ProtoReflect.Descriptor instead.
 func (*DeliveryPayload) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{17}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *DeliveryPayload) GetKind() isDeliveryPayload_Kind {
@@ -1773,7 +1964,7 @@ type GuestMessagesUpdate struct {
 
 func (x *GuestMessagesUpdate) Reset() {
 	*x = GuestMessagesUpdate{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[18]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1785,7 +1976,7 @@ func (x *GuestMessagesUpdate) String() string {
 func (*GuestMessagesUpdate) ProtoMessage() {}
 
 func (x *GuestMessagesUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[18]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1798,7 +1989,7 @@ func (x *GuestMessagesUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GuestMessagesUpdate.ProtoReflect.Descriptor instead.
 func (*GuestMessagesUpdate) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{18}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GuestMessagesUpdate) GetEventId() string {
@@ -1833,7 +2024,7 @@ type GuestMessage struct {
 
 func (x *GuestMessage) Reset() {
 	*x = GuestMessage{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[19]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1845,7 +2036,7 @@ func (x *GuestMessage) String() string {
 func (*GuestMessage) ProtoMessage() {}
 
 func (x *GuestMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[19]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1858,7 +2049,7 @@ func (x *GuestMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GuestMessage.ProtoReflect.Descriptor instead.
 func (*GuestMessage) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{19}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GuestMessage) GetMessageId() string {
@@ -1896,7 +2087,7 @@ type FlowProposals struct {
 
 func (x *FlowProposals) Reset() {
 	*x = FlowProposals{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[20]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1908,7 +2099,7 @@ func (x *FlowProposals) String() string {
 func (*FlowProposals) ProtoMessage() {}
 
 func (x *FlowProposals) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[20]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1921,7 +2112,7 @@ func (x *FlowProposals) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlowProposals.ProtoReflect.Descriptor instead.
 func (*FlowProposals) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{20}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *FlowProposals) GetRouteImportances() []*RouteImportance {
@@ -1977,7 +2168,7 @@ type RouteImportance struct {
 
 func (x *RouteImportance) Reset() {
 	*x = RouteImportance{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[21]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1989,7 +2180,7 @@ func (x *RouteImportance) String() string {
 func (*RouteImportance) ProtoMessage() {}
 
 func (x *RouteImportance) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[21]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2002,7 +2193,7 @@ func (x *RouteImportance) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteImportance.ProtoReflect.Descriptor instead.
 func (*RouteImportance) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{21}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *RouteImportance) GetRouteId() string {
@@ -2038,7 +2229,7 @@ type DirectionProposal struct {
 
 func (x *DirectionProposal) Reset() {
 	*x = DirectionProposal{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[22]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2050,7 +2241,7 @@ func (x *DirectionProposal) String() string {
 func (*DirectionProposal) ProtoMessage() {}
 
 func (x *DirectionProposal) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[22]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2063,7 +2254,7 @@ func (x *DirectionProposal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DirectionProposal.ProtoReflect.Descriptor instead.
 func (*DirectionProposal) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{22}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *DirectionProposal) GetRouteId() string {
@@ -2108,7 +2299,7 @@ type RestrictionProposal struct {
 
 func (x *RestrictionProposal) Reset() {
 	*x = RestrictionProposal{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[23]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2120,7 +2311,7 @@ func (x *RestrictionProposal) String() string {
 func (*RestrictionProposal) ProtoMessage() {}
 
 func (x *RestrictionProposal) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[23]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2133,7 +2324,7 @@ func (x *RestrictionProposal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestrictionProposal.ProtoReflect.Descriptor instead.
 func (*RestrictionProposal) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{23}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *RestrictionProposal) GetRouteId() string {
@@ -2189,7 +2380,7 @@ type DetourProposal struct {
 
 func (x *DetourProposal) Reset() {
 	*x = DetourProposal{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[24]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2201,7 +2392,7 @@ func (x *DetourProposal) String() string {
 func (*DetourProposal) ProtoMessage() {}
 
 func (x *DetourProposal) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[24]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2214,7 +2405,7 @@ func (x *DetourProposal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetourProposal.ProtoReflect.Descriptor instead.
 func (*DetourProposal) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{24}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *DetourProposal) GetOriginRouteId() string {
@@ -2248,7 +2439,7 @@ type BoundaryControlProposal struct {
 
 func (x *BoundaryControlProposal) Reset() {
 	*x = BoundaryControlProposal{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[25]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2260,7 +2451,7 @@ func (x *BoundaryControlProposal) String() string {
 func (*BoundaryControlProposal) ProtoMessage() {}
 
 func (x *BoundaryControlProposal) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[25]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2273,7 +2464,7 @@ func (x *BoundaryControlProposal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BoundaryControlProposal.ProtoReflect.Descriptor instead.
 func (*BoundaryControlProposal) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{25}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *BoundaryControlProposal) GetPointId() string {
@@ -2303,7 +2494,7 @@ type LineGuidance struct {
 
 func (x *LineGuidance) Reset() {
 	*x = LineGuidance{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[26]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2315,7 +2506,7 @@ func (x *LineGuidance) String() string {
 func (*LineGuidance) ProtoMessage() {}
 
 func (x *LineGuidance) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[26]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2328,7 +2519,7 @@ func (x *LineGuidance) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LineGuidance.ProtoReflect.Descriptor instead.
 func (*LineGuidance) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{26}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *LineGuidance) GetQueues() []*QueueSummary {
@@ -2381,7 +2572,7 @@ type QueueSummary struct {
 
 func (x *QueueSummary) Reset() {
 	*x = QueueSummary{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[27]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2393,7 +2584,7 @@ func (x *QueueSummary) String() string {
 func (*QueueSummary) ProtoMessage() {}
 
 func (x *QueueSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[27]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2406,7 +2597,7 @@ func (x *QueueSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueueSummary.ProtoReflect.Descriptor instead.
 func (*QueueSummary) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{27}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *QueueSummary) GetQueueId() string {
@@ -2468,7 +2659,7 @@ type QueueChange struct {
 
 func (x *QueueChange) Reset() {
 	*x = QueueChange{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[28]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2480,7 +2671,7 @@ func (x *QueueChange) String() string {
 func (*QueueChange) ProtoMessage() {}
 
 func (x *QueueChange) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[28]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2493,7 +2684,7 @@ func (x *QueueChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueueChange.ProtoReflect.Descriptor instead.
 func (*QueueChange) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{28}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *QueueChange) GetQueueId() string {
@@ -2521,7 +2712,7 @@ type GateRecommendation struct {
 
 func (x *GateRecommendation) Reset() {
 	*x = GateRecommendation{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[29]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2533,7 +2724,7 @@ func (x *GateRecommendation) String() string {
 func (*GateRecommendation) ProtoMessage() {}
 
 func (x *GateRecommendation) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[29]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2546,7 +2737,7 @@ func (x *GateRecommendation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GateRecommendation.ProtoReflect.Descriptor instead.
 func (*GateRecommendation) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{29}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GateRecommendation) GetGatePointId() string {
@@ -2580,7 +2771,7 @@ type GateAvailability struct {
 
 func (x *GateAvailability) Reset() {
 	*x = GateAvailability{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[30]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2592,7 +2783,7 @@ func (x *GateAvailability) String() string {
 func (*GateAvailability) ProtoMessage() {}
 
 func (x *GateAvailability) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[30]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2605,7 +2796,7 @@ func (x *GateAvailability) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GateAvailability.ProtoReflect.Descriptor instead.
 func (*GateAvailability) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{30}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *GateAvailability) GetGatePointId() string {
@@ -2633,7 +2824,7 @@ type QueueShapeProposal struct {
 
 func (x *QueueShapeProposal) Reset() {
 	*x = QueueShapeProposal{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[31]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2645,7 +2836,7 @@ func (x *QueueShapeProposal) String() string {
 func (*QueueShapeProposal) ProtoMessage() {}
 
 func (x *QueueShapeProposal) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[31]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2658,7 +2849,7 @@ func (x *QueueShapeProposal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueueShapeProposal.ProtoReflect.Descriptor instead.
 func (*QueueShapeProposal) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{31}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *QueueShapeProposal) GetQueueId() string {
@@ -2692,7 +2883,7 @@ type LaneChange struct {
 
 func (x *LaneChange) Reset() {
 	*x = LaneChange{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[32]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2704,7 +2895,7 @@ func (x *LaneChange) String() string {
 func (*LaneChange) ProtoMessage() {}
 
 func (x *LaneChange) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[32]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2717,7 +2908,7 @@ func (x *LaneChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LaneChange.ProtoReflect.Descriptor instead.
 func (*LaneChange) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{32}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *LaneChange) GetAction() LaneAction {
@@ -2744,7 +2935,7 @@ type FeedbackValues struct {
 
 func (x *FeedbackValues) Reset() {
 	*x = FeedbackValues{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[33]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2756,7 +2947,7 @@ func (x *FeedbackValues) String() string {
 func (*FeedbackValues) ProtoMessage() {}
 
 func (x *FeedbackValues) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[33]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2769,7 +2960,7 @@ func (x *FeedbackValues) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedbackValues.ProtoReflect.Descriptor instead.
 func (*FeedbackValues) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{33}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *FeedbackValues) GetEntries() []*FeedbackEntry {
@@ -2797,7 +2988,7 @@ type FeedbackEntry struct {
 
 func (x *FeedbackEntry) Reset() {
 	*x = FeedbackEntry{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[34]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2809,7 +3000,7 @@ func (x *FeedbackEntry) String() string {
 func (*FeedbackEntry) ProtoMessage() {}
 
 func (x *FeedbackEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[34]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2822,7 +3013,7 @@ func (x *FeedbackEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeedbackEntry.ProtoReflect.Descriptor instead.
 func (*FeedbackEntry) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{34}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *FeedbackEntry) GetAttributeTag() string {
@@ -2860,7 +3051,7 @@ type UpdateConnectionStateRequest struct {
 
 func (x *UpdateConnectionStateRequest) Reset() {
 	*x = UpdateConnectionStateRequest{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[35]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2872,7 +3063,7 @@ func (x *UpdateConnectionStateRequest) String() string {
 func (*UpdateConnectionStateRequest) ProtoMessage() {}
 
 func (x *UpdateConnectionStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[35]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2885,7 +3076,7 @@ func (x *UpdateConnectionStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateConnectionStateRequest.ProtoReflect.Descriptor instead.
 func (*UpdateConnectionStateRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{35}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *UpdateConnectionStateRequest) GetUserId() string {
@@ -2938,7 +3129,7 @@ type UpdateConnectionStateResponse struct {
 
 func (x *UpdateConnectionStateResponse) Reset() {
 	*x = UpdateConnectionStateResponse{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[36]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2950,7 +3141,7 @@ func (x *UpdateConnectionStateResponse) String() string {
 func (*UpdateConnectionStateResponse) ProtoMessage() {}
 
 func (x *UpdateConnectionStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[36]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2963,7 +3154,7 @@ func (x *UpdateConnectionStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateConnectionStateResponse.ProtoReflect.Descriptor instead.
 func (*UpdateConnectionStateResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{36}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{37}
 }
 
 type GetHistoryDigestRequest struct {
@@ -2978,7 +3169,7 @@ type GetHistoryDigestRequest struct {
 
 func (x *GetHistoryDigestRequest) Reset() {
 	*x = GetHistoryDigestRequest{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[37]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2990,7 +3181,7 @@ func (x *GetHistoryDigestRequest) String() string {
 func (*GetHistoryDigestRequest) ProtoMessage() {}
 
 func (x *GetHistoryDigestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[37]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3003,7 +3194,7 @@ func (x *GetHistoryDigestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetHistoryDigestRequest.ProtoReflect.Descriptor instead.
 func (*GetHistoryDigestRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{37}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *GetHistoryDigestRequest) GetEventId() string {
@@ -3046,7 +3237,7 @@ type HistoryDigest struct {
 
 func (x *HistoryDigest) Reset() {
 	*x = HistoryDigest{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[38]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3058,7 +3249,7 @@ func (x *HistoryDigest) String() string {
 func (*HistoryDigest) ProtoMessage() {}
 
 func (x *HistoryDigest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[38]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3071,7 +3262,7 @@ func (x *HistoryDigest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryDigest.ProtoReflect.Descriptor instead.
 func (*HistoryDigest) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{38}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *HistoryDigest) GetEventId() string {
@@ -3118,7 +3309,7 @@ type DigestEntry struct {
 
 func (x *DigestEntry) Reset() {
 	*x = DigestEntry{}
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[39]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3130,7 +3321,7 @@ func (x *DigestEntry) String() string {
 func (*DigestEntry) ProtoMessage() {}
 
 func (x *DigestEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_operation_v1_operation_proto_msgTypes[39]
+	mi := &file_tolo_operation_v1_operation_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3143,7 +3334,7 @@ func (x *DigestEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DigestEntry.ProtoReflect.Descriptor instead.
 func (*DigestEntry) Descriptor() ([]byte, []int) {
-	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{39}
+	return file_tolo_operation_v1_operation_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *DigestEntry) GetKind() string {
@@ -3220,7 +3411,7 @@ var File_tolo_operation_v1_operation_proto protoreflect.FileDescriptor
 
 const file_tolo_operation_v1_operation_proto_rawDesc = "" +
 	"\n" +
-	"!tolo/operation/v1/operation.proto\x12\x11tolo.operation.v1\x1a\x16authz/v1/options.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1btolo/kernel/v1/kernel.proto\"\xf0\x01\n" +
+	"!tolo/operation/v1/operation.proto\x12\x11tolo.operation.v1\x1a\x16authz/v1/options.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1btolo/kernel/v1/kernel.proto\"\xe8\x02\n" +
 	"\fStaffMessage\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x01 \x01(\tR\tmessageId\x12\x19\n" +
@@ -3228,7 +3419,9 @@ const file_tolo_operation_v1_operation_proto_rawDesc = "" +
 	"\x0esender_user_id\x18\x03 \x01(\tR\fsenderUserId\x127\n" +
 	"\baudience\x18\x04 \x01(\x0e2\x1b.tolo.operation.v1.AudienceR\baudience\x12\x12\n" +
 	"\x04body\x18\x05 \x01(\tR\x04body\x123\n" +
-	"\asent_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x06sentAt\"\x9e\x01\n" +
+	"\asent_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x06sentAt\x127\n" +
+	"\x04kind\x18\a \x01(\x0e2#.tolo.operation.v1.StaffMessageKindR\x04kind\x12=\n" +
+	"\bpriority\x18\b \x01(\x0e2!.tolo.operation.v1.ReportPriorityR\bpriority\"\x9e\x01\n" +
 	"\x17SendStaffMessageRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x127\n" +
 	"\baudience\x18\x02 \x01(\x0e2\x1b.tolo.operation.v1.AudienceR\baudience\x12\x12\n" +
@@ -3244,6 +3437,11 @@ const file_tolo_operation_v1_operation_proto_rawDesc = "" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x12\n" +
 	"\x04body\x18\x02 \x01(\tR\x04body\x12*\n" +
 	"\x11related_route_ids\x18\x03 \x03(\tR\x0frelatedRouteIds\x12\x1b\n" +
+	"\ttenant_id\x18\x04 \x01(\tR\btenantId\"\xa3\x01\n" +
+	"\x16SendStaffReportRequest\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x12\n" +
+	"\x04body\x18\x02 \x01(\tR\x04body\x12=\n" +
+	"\bpriority\x18\x03 \x01(\x0e2!.tolo.operation.v1.ReportPriorityR\bpriority\x12\x1b\n" +
 	"\ttenant_id\x18\x04 \x01(\tR\btenantId\"\x8b\x01\n" +
 	"\x18ListStaffMessagesRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x127\n" +
@@ -3424,7 +3622,18 @@ const file_tolo_operation_v1_operation_proto_rawDesc = "" +
 	"\broute_id\x18\x03 \x01(\tH\x00R\arouteId\x12\x1b\n" +
 	"\bqueue_id\x18\x04 \x01(\tH\x00R\aqueueId\x12\x14\n" +
 	"\x05value\x18\x05 \x01(\x01R\x05valueB\b\n" +
-	"\x06target*_\n" +
+	"\x06target*\x9a\x01\n" +
+	"\x10StaffMessageKind\x12\"\n" +
+	"\x1eSTAFF_MESSAGE_KIND_UNSPECIFIED\x10\x00\x12\x1d\n" +
+	"\x19STAFF_MESSAGE_KIND_NORMAL\x10\x01\x12$\n" +
+	" STAFF_MESSAGE_KIND_GUIDANCE_INFO\x10\x02\x12\x1d\n" +
+	"\x19STAFF_MESSAGE_KIND_REPORT\x10\x03*\x9e\x01\n" +
+	"\x0eReportPriority\x12\x1f\n" +
+	"\x1bREPORT_PRIORITY_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13REPORT_PRIORITY_LOW\x10\x01\x12\x1a\n" +
+	"\x16REPORT_PRIORITY_MEDIUM\x10\x02\x12\x18\n" +
+	"\x14REPORT_PRIORITY_HIGH\x10\x03\x12\x1c\n" +
+	"\x18REPORT_PRIORITY_CRITICAL\x10\x04*_\n" +
 	"\bAudience\x12\x18\n" +
 	"\x14AUDIENCE_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eAUDIENCE_STAFF\x10\x01\x12\x12\n" +
@@ -3472,11 +3681,12 @@ const file_tolo_operation_v1_operation_proto_rawDesc = "" +
 	"LaneAction\x12\x1b\n" +
 	"\x17LANE_ACTION_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10LANE_ACTION_OPEN\x10\x01\x12\x15\n" +
-	"\x11LANE_ACTION_CLOSE\x10\x022\xe4\x04\n" +
+	"\x11LANE_ACTION_CLOSE\x10\x022\xea\x05\n" +
 	"\x19StaffCommunicationService\x12\x85\x01\n" +
 	"\x10SendStaffMessage\x12*.tolo.operation.v1.SendStaffMessageRequest\x1a\x1f.tolo.operation.v1.StaffMessage\"$\x8a\xb5\x18 \b\x02\x12\x0eevents.operate\x1a\fevent_access\x12\x97\x01\n" +
 	"\x12RevokeStaffMessage\x12,.tolo.operation.v1.RevokeStaffMessageRequest\x1a-.tolo.operation.v1.RevokeStaffMessageResponse\"$\x8a\xb5\x18 \b\x02\x12\x0eevents.operate\x1a\fevent_access\x12\x87\x01\n" +
-	"\x11ShareGuidanceInfo\x12+.tolo.operation.v1.ShareGuidanceInfoRequest\x1a\x1f.tolo.operation.v1.StaffMessage\"$\x8a\xb5\x18 \b\x02\x12\x0eevents.operate\x1a\fevent_access\x12\x9a\x01\n" +
+	"\x11ShareGuidanceInfo\x12+.tolo.operation.v1.ShareGuidanceInfoRequest\x1a\x1f.tolo.operation.v1.StaffMessage\"$\x8a\xb5\x18 \b\x02\x12\x0eevents.operate\x1a\fevent_access\x12\x83\x01\n" +
+	"\x0fSendStaffReport\x12).tolo.operation.v1.SendStaffReportRequest\x1a\x1f.tolo.operation.v1.StaffMessage\"$\x8a\xb5\x18 \b\x02\x12\x0eevents.operate\x1a\fevent_access\x12\x9a\x01\n" +
 	"\x11ListStaffMessages\x12+.tolo.operation.v1.ListStaffMessagesRequest\x1a,.tolo.operation.v1.ListStaffMessagesResponse\"*\x8a\xb5\x18&\b\x02\x12\vevents.read\x1a\fevent_access\x1a\aservice2\xc3\x03\n" +
 	"\x17OperationControlService\x12\x89\x01\n" +
 	"\x12DirectReassignment\x12,.tolo.operation.v1.DirectReassignmentRequest\x1a\x1f.tolo.operation.v1.Reassignment\"$\x8a\xb5\x18 \b\x02\x12\x0eevents.operate\x1a\fevent_access\x12\x87\x01\n" +
@@ -3502,136 +3712,144 @@ func file_tolo_operation_v1_operation_proto_rawDescGZIP() []byte {
 	return file_tolo_operation_v1_operation_proto_rawDescData
 }
 
-var file_tolo_operation_v1_operation_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
-var file_tolo_operation_v1_operation_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_tolo_operation_v1_operation_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
+var file_tolo_operation_v1_operation_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
 var file_tolo_operation_v1_operation_proto_goTypes = []any{
-	(Audience)(0),                           // 0: tolo.operation.v1.Audience
-	(ReassignmentStatus)(0),                 // 1: tolo.operation.v1.ReassignmentStatus
-	(RouteDirection)(0),                     // 2: tolo.operation.v1.RouteDirection
-	(DirectionChange)(0),                    // 3: tolo.operation.v1.DirectionChange
-	(RestrictionAction)(0),                  // 4: tolo.operation.v1.RestrictionAction
-	(RestrictionReason)(0),                  // 5: tolo.operation.v1.RestrictionReason
-	(BoundaryAction)(0),                     // 6: tolo.operation.v1.BoundaryAction
-	(QueueChangeKind)(0),                    // 7: tolo.operation.v1.QueueChangeKind
-	(LaneAction)(0),                         // 8: tolo.operation.v1.LaneAction
-	(*StaffMessage)(nil),                    // 9: tolo.operation.v1.StaffMessage
-	(*SendStaffMessageRequest)(nil),         // 10: tolo.operation.v1.SendStaffMessageRequest
-	(*RevokeStaffMessageRequest)(nil),       // 11: tolo.operation.v1.RevokeStaffMessageRequest
-	(*RevokeStaffMessageResponse)(nil),      // 12: tolo.operation.v1.RevokeStaffMessageResponse
-	(*ShareGuidanceInfoRequest)(nil),        // 13: tolo.operation.v1.ShareGuidanceInfoRequest
-	(*ListStaffMessagesRequest)(nil),        // 14: tolo.operation.v1.ListStaffMessagesRequest
-	(*ListStaffMessagesResponse)(nil),       // 15: tolo.operation.v1.ListStaffMessagesResponse
-	(*Reassignment)(nil),                    // 16: tolo.operation.v1.Reassignment
-	(*DirectReassignmentRequest)(nil),       // 17: tolo.operation.v1.DirectReassignmentRequest
-	(*ApplyReassignmentRequest)(nil),        // 18: tolo.operation.v1.ApplyReassignmentRequest
-	(*ListReassignmentsRequest)(nil),        // 19: tolo.operation.v1.ListReassignmentsRequest
-	(*ListReassignmentsResponse)(nil),       // 20: tolo.operation.v1.ListReassignmentsResponse
-	(*RequestProposalDeliveryRequest)(nil),  // 21: tolo.operation.v1.RequestProposalDeliveryRequest
-	(*RequestProposalDeliveryResponse)(nil), // 22: tolo.operation.v1.RequestProposalDeliveryResponse
-	(*RecordFeedbackValuesRequest)(nil),     // 23: tolo.operation.v1.RecordFeedbackValuesRequest
-	(*RecordFeedbackValuesResponse)(nil),    // 24: tolo.operation.v1.RecordFeedbackValuesResponse
-	(*DeliveryOrder)(nil),                   // 25: tolo.operation.v1.DeliveryOrder
-	(*DeliveryPayload)(nil),                 // 26: tolo.operation.v1.DeliveryPayload
-	(*GuestMessagesUpdate)(nil),             // 27: tolo.operation.v1.GuestMessagesUpdate
-	(*GuestMessage)(nil),                    // 28: tolo.operation.v1.GuestMessage
-	(*FlowProposals)(nil),                   // 29: tolo.operation.v1.FlowProposals
-	(*RouteImportance)(nil),                 // 30: tolo.operation.v1.RouteImportance
-	(*DirectionProposal)(nil),               // 31: tolo.operation.v1.DirectionProposal
-	(*RestrictionProposal)(nil),             // 32: tolo.operation.v1.RestrictionProposal
-	(*DetourProposal)(nil),                  // 33: tolo.operation.v1.DetourProposal
-	(*BoundaryControlProposal)(nil),         // 34: tolo.operation.v1.BoundaryControlProposal
-	(*LineGuidance)(nil),                    // 35: tolo.operation.v1.LineGuidance
-	(*QueueSummary)(nil),                    // 36: tolo.operation.v1.QueueSummary
-	(*QueueChange)(nil),                     // 37: tolo.operation.v1.QueueChange
-	(*GateRecommendation)(nil),              // 38: tolo.operation.v1.GateRecommendation
-	(*GateAvailability)(nil),                // 39: tolo.operation.v1.GateAvailability
-	(*QueueShapeProposal)(nil),              // 40: tolo.operation.v1.QueueShapeProposal
-	(*LaneChange)(nil),                      // 41: tolo.operation.v1.LaneChange
-	(*FeedbackValues)(nil),                  // 42: tolo.operation.v1.FeedbackValues
-	(*FeedbackEntry)(nil),                   // 43: tolo.operation.v1.FeedbackEntry
-	(*UpdateConnectionStateRequest)(nil),    // 44: tolo.operation.v1.UpdateConnectionStateRequest
-	(*UpdateConnectionStateResponse)(nil),   // 45: tolo.operation.v1.UpdateConnectionStateResponse
-	(*GetHistoryDigestRequest)(nil),         // 46: tolo.operation.v1.GetHistoryDigestRequest
-	(*HistoryDigest)(nil),                   // 47: tolo.operation.v1.HistoryDigest
-	(*DigestEntry)(nil),                     // 48: tolo.operation.v1.DigestEntry
-	(*timestamppb.Timestamp)(nil),           // 49: google.protobuf.Timestamp
-	(*v1.GraphAnchor)(nil),                  // 50: tolo.kernel.v1.GraphAnchor
+	(StaffMessageKind)(0),                   // 0: tolo.operation.v1.StaffMessageKind
+	(ReportPriority)(0),                     // 1: tolo.operation.v1.ReportPriority
+	(Audience)(0),                           // 2: tolo.operation.v1.Audience
+	(ReassignmentStatus)(0),                 // 3: tolo.operation.v1.ReassignmentStatus
+	(RouteDirection)(0),                     // 4: tolo.operation.v1.RouteDirection
+	(DirectionChange)(0),                    // 5: tolo.operation.v1.DirectionChange
+	(RestrictionAction)(0),                  // 6: tolo.operation.v1.RestrictionAction
+	(RestrictionReason)(0),                  // 7: tolo.operation.v1.RestrictionReason
+	(BoundaryAction)(0),                     // 8: tolo.operation.v1.BoundaryAction
+	(QueueChangeKind)(0),                    // 9: tolo.operation.v1.QueueChangeKind
+	(LaneAction)(0),                         // 10: tolo.operation.v1.LaneAction
+	(*StaffMessage)(nil),                    // 11: tolo.operation.v1.StaffMessage
+	(*SendStaffMessageRequest)(nil),         // 12: tolo.operation.v1.SendStaffMessageRequest
+	(*RevokeStaffMessageRequest)(nil),       // 13: tolo.operation.v1.RevokeStaffMessageRequest
+	(*RevokeStaffMessageResponse)(nil),      // 14: tolo.operation.v1.RevokeStaffMessageResponse
+	(*ShareGuidanceInfoRequest)(nil),        // 15: tolo.operation.v1.ShareGuidanceInfoRequest
+	(*SendStaffReportRequest)(nil),          // 16: tolo.operation.v1.SendStaffReportRequest
+	(*ListStaffMessagesRequest)(nil),        // 17: tolo.operation.v1.ListStaffMessagesRequest
+	(*ListStaffMessagesResponse)(nil),       // 18: tolo.operation.v1.ListStaffMessagesResponse
+	(*Reassignment)(nil),                    // 19: tolo.operation.v1.Reassignment
+	(*DirectReassignmentRequest)(nil),       // 20: tolo.operation.v1.DirectReassignmentRequest
+	(*ApplyReassignmentRequest)(nil),        // 21: tolo.operation.v1.ApplyReassignmentRequest
+	(*ListReassignmentsRequest)(nil),        // 22: tolo.operation.v1.ListReassignmentsRequest
+	(*ListReassignmentsResponse)(nil),       // 23: tolo.operation.v1.ListReassignmentsResponse
+	(*RequestProposalDeliveryRequest)(nil),  // 24: tolo.operation.v1.RequestProposalDeliveryRequest
+	(*RequestProposalDeliveryResponse)(nil), // 25: tolo.operation.v1.RequestProposalDeliveryResponse
+	(*RecordFeedbackValuesRequest)(nil),     // 26: tolo.operation.v1.RecordFeedbackValuesRequest
+	(*RecordFeedbackValuesResponse)(nil),    // 27: tolo.operation.v1.RecordFeedbackValuesResponse
+	(*DeliveryOrder)(nil),                   // 28: tolo.operation.v1.DeliveryOrder
+	(*DeliveryPayload)(nil),                 // 29: tolo.operation.v1.DeliveryPayload
+	(*GuestMessagesUpdate)(nil),             // 30: tolo.operation.v1.GuestMessagesUpdate
+	(*GuestMessage)(nil),                    // 31: tolo.operation.v1.GuestMessage
+	(*FlowProposals)(nil),                   // 32: tolo.operation.v1.FlowProposals
+	(*RouteImportance)(nil),                 // 33: tolo.operation.v1.RouteImportance
+	(*DirectionProposal)(nil),               // 34: tolo.operation.v1.DirectionProposal
+	(*RestrictionProposal)(nil),             // 35: tolo.operation.v1.RestrictionProposal
+	(*DetourProposal)(nil),                  // 36: tolo.operation.v1.DetourProposal
+	(*BoundaryControlProposal)(nil),         // 37: tolo.operation.v1.BoundaryControlProposal
+	(*LineGuidance)(nil),                    // 38: tolo.operation.v1.LineGuidance
+	(*QueueSummary)(nil),                    // 39: tolo.operation.v1.QueueSummary
+	(*QueueChange)(nil),                     // 40: tolo.operation.v1.QueueChange
+	(*GateRecommendation)(nil),              // 41: tolo.operation.v1.GateRecommendation
+	(*GateAvailability)(nil),                // 42: tolo.operation.v1.GateAvailability
+	(*QueueShapeProposal)(nil),              // 43: tolo.operation.v1.QueueShapeProposal
+	(*LaneChange)(nil),                      // 44: tolo.operation.v1.LaneChange
+	(*FeedbackValues)(nil),                  // 45: tolo.operation.v1.FeedbackValues
+	(*FeedbackEntry)(nil),                   // 46: tolo.operation.v1.FeedbackEntry
+	(*UpdateConnectionStateRequest)(nil),    // 47: tolo.operation.v1.UpdateConnectionStateRequest
+	(*UpdateConnectionStateResponse)(nil),   // 48: tolo.operation.v1.UpdateConnectionStateResponse
+	(*GetHistoryDigestRequest)(nil),         // 49: tolo.operation.v1.GetHistoryDigestRequest
+	(*HistoryDigest)(nil),                   // 50: tolo.operation.v1.HistoryDigest
+	(*DigestEntry)(nil),                     // 51: tolo.operation.v1.DigestEntry
+	(*timestamppb.Timestamp)(nil),           // 52: google.protobuf.Timestamp
+	(*v1.GraphAnchor)(nil),                  // 53: tolo.kernel.v1.GraphAnchor
 }
 var file_tolo_operation_v1_operation_proto_depIdxs = []int32{
-	0,  // 0: tolo.operation.v1.StaffMessage.audience:type_name -> tolo.operation.v1.Audience
-	49, // 1: tolo.operation.v1.StaffMessage.sent_at:type_name -> google.protobuf.Timestamp
-	0,  // 2: tolo.operation.v1.SendStaffMessageRequest.audience:type_name -> tolo.operation.v1.Audience
-	0,  // 3: tolo.operation.v1.ListStaffMessagesRequest.audience:type_name -> tolo.operation.v1.Audience
-	9,  // 4: tolo.operation.v1.ListStaffMessagesResponse.messages:type_name -> tolo.operation.v1.StaffMessage
-	50, // 5: tolo.operation.v1.Reassignment.anchor:type_name -> tolo.kernel.v1.GraphAnchor
-	1,  // 6: tolo.operation.v1.Reassignment.status:type_name -> tolo.operation.v1.ReassignmentStatus
-	50, // 7: tolo.operation.v1.DirectReassignmentRequest.anchor:type_name -> tolo.kernel.v1.GraphAnchor
-	16, // 8: tolo.operation.v1.ListReassignmentsResponse.reassignments:type_name -> tolo.operation.v1.Reassignment
-	29, // 9: tolo.operation.v1.RequestProposalDeliveryRequest.flow_proposals:type_name -> tolo.operation.v1.FlowProposals
-	35, // 10: tolo.operation.v1.RequestProposalDeliveryRequest.line_guidance:type_name -> tolo.operation.v1.LineGuidance
-	42, // 11: tolo.operation.v1.RecordFeedbackValuesRequest.values:type_name -> tolo.operation.v1.FeedbackValues
-	26, // 12: tolo.operation.v1.DeliveryOrder.payload:type_name -> tolo.operation.v1.DeliveryPayload
-	29, // 13: tolo.operation.v1.DeliveryPayload.flow_proposals:type_name -> tolo.operation.v1.FlowProposals
-	35, // 14: tolo.operation.v1.DeliveryPayload.line_guidance:type_name -> tolo.operation.v1.LineGuidance
-	9,  // 15: tolo.operation.v1.DeliveryPayload.staff_message:type_name -> tolo.operation.v1.StaffMessage
-	16, // 16: tolo.operation.v1.DeliveryPayload.reassignment:type_name -> tolo.operation.v1.Reassignment
-	28, // 17: tolo.operation.v1.GuestMessagesUpdate.upserts:type_name -> tolo.operation.v1.GuestMessage
-	49, // 18: tolo.operation.v1.GuestMessage.sent_at:type_name -> google.protobuf.Timestamp
-	30, // 19: tolo.operation.v1.FlowProposals.route_importances:type_name -> tolo.operation.v1.RouteImportance
-	31, // 20: tolo.operation.v1.FlowProposals.direction_proposals:type_name -> tolo.operation.v1.DirectionProposal
-	32, // 21: tolo.operation.v1.FlowProposals.restriction_proposals:type_name -> tolo.operation.v1.RestrictionProposal
-	33, // 22: tolo.operation.v1.FlowProposals.detour_proposals:type_name -> tolo.operation.v1.DetourProposal
-	34, // 23: tolo.operation.v1.FlowProposals.boundary_controls:type_name -> tolo.operation.v1.BoundaryControlProposal
-	49, // 24: tolo.operation.v1.FlowProposals.solved_at:type_name -> google.protobuf.Timestamp
-	2,  // 25: tolo.operation.v1.RouteImportance.direction:type_name -> tolo.operation.v1.RouteDirection
-	2,  // 26: tolo.operation.v1.DirectionProposal.proposed_direction:type_name -> tolo.operation.v1.RouteDirection
-	3,  // 27: tolo.operation.v1.DirectionProposal.change:type_name -> tolo.operation.v1.DirectionChange
-	4,  // 28: tolo.operation.v1.RestrictionProposal.action:type_name -> tolo.operation.v1.RestrictionAction
-	5,  // 29: tolo.operation.v1.RestrictionProposal.reason:type_name -> tolo.operation.v1.RestrictionReason
-	6,  // 30: tolo.operation.v1.BoundaryControlProposal.action:type_name -> tolo.operation.v1.BoundaryAction
-	36, // 31: tolo.operation.v1.LineGuidance.queues:type_name -> tolo.operation.v1.QueueSummary
-	37, // 32: tolo.operation.v1.LineGuidance.changes:type_name -> tolo.operation.v1.QueueChange
-	38, // 33: tolo.operation.v1.LineGuidance.recommendations:type_name -> tolo.operation.v1.GateRecommendation
-	39, // 34: tolo.operation.v1.LineGuidance.availability:type_name -> tolo.operation.v1.GateAvailability
-	40, // 35: tolo.operation.v1.LineGuidance.shape_proposals:type_name -> tolo.operation.v1.QueueShapeProposal
-	7,  // 36: tolo.operation.v1.QueueChange.kind:type_name -> tolo.operation.v1.QueueChangeKind
-	41, // 37: tolo.operation.v1.QueueShapeProposal.lane_changes:type_name -> tolo.operation.v1.LaneChange
-	8,  // 38: tolo.operation.v1.LaneChange.action:type_name -> tolo.operation.v1.LaneAction
-	43, // 39: tolo.operation.v1.FeedbackValues.entries:type_name -> tolo.operation.v1.FeedbackEntry
-	49, // 40: tolo.operation.v1.FeedbackValues.computed_at:type_name -> google.protobuf.Timestamp
-	49, // 41: tolo.operation.v1.UpdateConnectionStateRequest.at:type_name -> google.protobuf.Timestamp
-	49, // 42: tolo.operation.v1.GetHistoryDigestRequest.from:type_name -> google.protobuf.Timestamp
-	49, // 43: tolo.operation.v1.GetHistoryDigestRequest.to:type_name -> google.protobuf.Timestamp
-	49, // 44: tolo.operation.v1.HistoryDigest.from:type_name -> google.protobuf.Timestamp
-	49, // 45: tolo.operation.v1.HistoryDigest.to:type_name -> google.protobuf.Timestamp
-	48, // 46: tolo.operation.v1.HistoryDigest.entries:type_name -> tolo.operation.v1.DigestEntry
-	10, // 47: tolo.operation.v1.StaffCommunicationService.SendStaffMessage:input_type -> tolo.operation.v1.SendStaffMessageRequest
-	11, // 48: tolo.operation.v1.StaffCommunicationService.RevokeStaffMessage:input_type -> tolo.operation.v1.RevokeStaffMessageRequest
-	13, // 49: tolo.operation.v1.StaffCommunicationService.ShareGuidanceInfo:input_type -> tolo.operation.v1.ShareGuidanceInfoRequest
-	14, // 50: tolo.operation.v1.StaffCommunicationService.ListStaffMessages:input_type -> tolo.operation.v1.ListStaffMessagesRequest
-	17, // 51: tolo.operation.v1.OperationControlService.DirectReassignment:input_type -> tolo.operation.v1.DirectReassignmentRequest
-	18, // 52: tolo.operation.v1.OperationControlService.ApplyReassignment:input_type -> tolo.operation.v1.ApplyReassignmentRequest
-	19, // 53: tolo.operation.v1.OperationControlService.ListReassignments:input_type -> tolo.operation.v1.ListReassignmentsRequest
-	21, // 54: tolo.operation.v1.DeliveryCoordinationService.RequestProposalDelivery:input_type -> tolo.operation.v1.RequestProposalDeliveryRequest
-	23, // 55: tolo.operation.v1.DeliveryCoordinationService.RecordFeedbackValues:input_type -> tolo.operation.v1.RecordFeedbackValuesRequest
-	44, // 56: tolo.operation.v1.DeliveryCoordinationService.UpdateConnectionState:input_type -> tolo.operation.v1.UpdateConnectionStateRequest
-	46, // 57: tolo.operation.v1.DigestService.GetHistoryDigest:input_type -> tolo.operation.v1.GetHistoryDigestRequest
-	9,  // 58: tolo.operation.v1.StaffCommunicationService.SendStaffMessage:output_type -> tolo.operation.v1.StaffMessage
-	12, // 59: tolo.operation.v1.StaffCommunicationService.RevokeStaffMessage:output_type -> tolo.operation.v1.RevokeStaffMessageResponse
-	9,  // 60: tolo.operation.v1.StaffCommunicationService.ShareGuidanceInfo:output_type -> tolo.operation.v1.StaffMessage
-	15, // 61: tolo.operation.v1.StaffCommunicationService.ListStaffMessages:output_type -> tolo.operation.v1.ListStaffMessagesResponse
-	16, // 62: tolo.operation.v1.OperationControlService.DirectReassignment:output_type -> tolo.operation.v1.Reassignment
-	16, // 63: tolo.operation.v1.OperationControlService.ApplyReassignment:output_type -> tolo.operation.v1.Reassignment
-	20, // 64: tolo.operation.v1.OperationControlService.ListReassignments:output_type -> tolo.operation.v1.ListReassignmentsResponse
-	22, // 65: tolo.operation.v1.DeliveryCoordinationService.RequestProposalDelivery:output_type -> tolo.operation.v1.RequestProposalDeliveryResponse
-	24, // 66: tolo.operation.v1.DeliveryCoordinationService.RecordFeedbackValues:output_type -> tolo.operation.v1.RecordFeedbackValuesResponse
-	45, // 67: tolo.operation.v1.DeliveryCoordinationService.UpdateConnectionState:output_type -> tolo.operation.v1.UpdateConnectionStateResponse
-	47, // 68: tolo.operation.v1.DigestService.GetHistoryDigest:output_type -> tolo.operation.v1.HistoryDigest
-	58, // [58:69] is the sub-list for method output_type
-	47, // [47:58] is the sub-list for method input_type
-	47, // [47:47] is the sub-list for extension type_name
-	47, // [47:47] is the sub-list for extension extendee
-	0,  // [0:47] is the sub-list for field type_name
+	2,  // 0: tolo.operation.v1.StaffMessage.audience:type_name -> tolo.operation.v1.Audience
+	52, // 1: tolo.operation.v1.StaffMessage.sent_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: tolo.operation.v1.StaffMessage.kind:type_name -> tolo.operation.v1.StaffMessageKind
+	1,  // 3: tolo.operation.v1.StaffMessage.priority:type_name -> tolo.operation.v1.ReportPriority
+	2,  // 4: tolo.operation.v1.SendStaffMessageRequest.audience:type_name -> tolo.operation.v1.Audience
+	1,  // 5: tolo.operation.v1.SendStaffReportRequest.priority:type_name -> tolo.operation.v1.ReportPriority
+	2,  // 6: tolo.operation.v1.ListStaffMessagesRequest.audience:type_name -> tolo.operation.v1.Audience
+	11, // 7: tolo.operation.v1.ListStaffMessagesResponse.messages:type_name -> tolo.operation.v1.StaffMessage
+	53, // 8: tolo.operation.v1.Reassignment.anchor:type_name -> tolo.kernel.v1.GraphAnchor
+	3,  // 9: tolo.operation.v1.Reassignment.status:type_name -> tolo.operation.v1.ReassignmentStatus
+	53, // 10: tolo.operation.v1.DirectReassignmentRequest.anchor:type_name -> tolo.kernel.v1.GraphAnchor
+	19, // 11: tolo.operation.v1.ListReassignmentsResponse.reassignments:type_name -> tolo.operation.v1.Reassignment
+	32, // 12: tolo.operation.v1.RequestProposalDeliveryRequest.flow_proposals:type_name -> tolo.operation.v1.FlowProposals
+	38, // 13: tolo.operation.v1.RequestProposalDeliveryRequest.line_guidance:type_name -> tolo.operation.v1.LineGuidance
+	45, // 14: tolo.operation.v1.RecordFeedbackValuesRequest.values:type_name -> tolo.operation.v1.FeedbackValues
+	29, // 15: tolo.operation.v1.DeliveryOrder.payload:type_name -> tolo.operation.v1.DeliveryPayload
+	32, // 16: tolo.operation.v1.DeliveryPayload.flow_proposals:type_name -> tolo.operation.v1.FlowProposals
+	38, // 17: tolo.operation.v1.DeliveryPayload.line_guidance:type_name -> tolo.operation.v1.LineGuidance
+	11, // 18: tolo.operation.v1.DeliveryPayload.staff_message:type_name -> tolo.operation.v1.StaffMessage
+	19, // 19: tolo.operation.v1.DeliveryPayload.reassignment:type_name -> tolo.operation.v1.Reassignment
+	31, // 20: tolo.operation.v1.GuestMessagesUpdate.upserts:type_name -> tolo.operation.v1.GuestMessage
+	52, // 21: tolo.operation.v1.GuestMessage.sent_at:type_name -> google.protobuf.Timestamp
+	33, // 22: tolo.operation.v1.FlowProposals.route_importances:type_name -> tolo.operation.v1.RouteImportance
+	34, // 23: tolo.operation.v1.FlowProposals.direction_proposals:type_name -> tolo.operation.v1.DirectionProposal
+	35, // 24: tolo.operation.v1.FlowProposals.restriction_proposals:type_name -> tolo.operation.v1.RestrictionProposal
+	36, // 25: tolo.operation.v1.FlowProposals.detour_proposals:type_name -> tolo.operation.v1.DetourProposal
+	37, // 26: tolo.operation.v1.FlowProposals.boundary_controls:type_name -> tolo.operation.v1.BoundaryControlProposal
+	52, // 27: tolo.operation.v1.FlowProposals.solved_at:type_name -> google.protobuf.Timestamp
+	4,  // 28: tolo.operation.v1.RouteImportance.direction:type_name -> tolo.operation.v1.RouteDirection
+	4,  // 29: tolo.operation.v1.DirectionProposal.proposed_direction:type_name -> tolo.operation.v1.RouteDirection
+	5,  // 30: tolo.operation.v1.DirectionProposal.change:type_name -> tolo.operation.v1.DirectionChange
+	6,  // 31: tolo.operation.v1.RestrictionProposal.action:type_name -> tolo.operation.v1.RestrictionAction
+	7,  // 32: tolo.operation.v1.RestrictionProposal.reason:type_name -> tolo.operation.v1.RestrictionReason
+	8,  // 33: tolo.operation.v1.BoundaryControlProposal.action:type_name -> tolo.operation.v1.BoundaryAction
+	39, // 34: tolo.operation.v1.LineGuidance.queues:type_name -> tolo.operation.v1.QueueSummary
+	40, // 35: tolo.operation.v1.LineGuidance.changes:type_name -> tolo.operation.v1.QueueChange
+	41, // 36: tolo.operation.v1.LineGuidance.recommendations:type_name -> tolo.operation.v1.GateRecommendation
+	42, // 37: tolo.operation.v1.LineGuidance.availability:type_name -> tolo.operation.v1.GateAvailability
+	43, // 38: tolo.operation.v1.LineGuidance.shape_proposals:type_name -> tolo.operation.v1.QueueShapeProposal
+	9,  // 39: tolo.operation.v1.QueueChange.kind:type_name -> tolo.operation.v1.QueueChangeKind
+	44, // 40: tolo.operation.v1.QueueShapeProposal.lane_changes:type_name -> tolo.operation.v1.LaneChange
+	10, // 41: tolo.operation.v1.LaneChange.action:type_name -> tolo.operation.v1.LaneAction
+	46, // 42: tolo.operation.v1.FeedbackValues.entries:type_name -> tolo.operation.v1.FeedbackEntry
+	52, // 43: tolo.operation.v1.FeedbackValues.computed_at:type_name -> google.protobuf.Timestamp
+	52, // 44: tolo.operation.v1.UpdateConnectionStateRequest.at:type_name -> google.protobuf.Timestamp
+	52, // 45: tolo.operation.v1.GetHistoryDigestRequest.from:type_name -> google.protobuf.Timestamp
+	52, // 46: tolo.operation.v1.GetHistoryDigestRequest.to:type_name -> google.protobuf.Timestamp
+	52, // 47: tolo.operation.v1.HistoryDigest.from:type_name -> google.protobuf.Timestamp
+	52, // 48: tolo.operation.v1.HistoryDigest.to:type_name -> google.protobuf.Timestamp
+	51, // 49: tolo.operation.v1.HistoryDigest.entries:type_name -> tolo.operation.v1.DigestEntry
+	12, // 50: tolo.operation.v1.StaffCommunicationService.SendStaffMessage:input_type -> tolo.operation.v1.SendStaffMessageRequest
+	13, // 51: tolo.operation.v1.StaffCommunicationService.RevokeStaffMessage:input_type -> tolo.operation.v1.RevokeStaffMessageRequest
+	15, // 52: tolo.operation.v1.StaffCommunicationService.ShareGuidanceInfo:input_type -> tolo.operation.v1.ShareGuidanceInfoRequest
+	16, // 53: tolo.operation.v1.StaffCommunicationService.SendStaffReport:input_type -> tolo.operation.v1.SendStaffReportRequest
+	17, // 54: tolo.operation.v1.StaffCommunicationService.ListStaffMessages:input_type -> tolo.operation.v1.ListStaffMessagesRequest
+	20, // 55: tolo.operation.v1.OperationControlService.DirectReassignment:input_type -> tolo.operation.v1.DirectReassignmentRequest
+	21, // 56: tolo.operation.v1.OperationControlService.ApplyReassignment:input_type -> tolo.operation.v1.ApplyReassignmentRequest
+	22, // 57: tolo.operation.v1.OperationControlService.ListReassignments:input_type -> tolo.operation.v1.ListReassignmentsRequest
+	24, // 58: tolo.operation.v1.DeliveryCoordinationService.RequestProposalDelivery:input_type -> tolo.operation.v1.RequestProposalDeliveryRequest
+	26, // 59: tolo.operation.v1.DeliveryCoordinationService.RecordFeedbackValues:input_type -> tolo.operation.v1.RecordFeedbackValuesRequest
+	47, // 60: tolo.operation.v1.DeliveryCoordinationService.UpdateConnectionState:input_type -> tolo.operation.v1.UpdateConnectionStateRequest
+	49, // 61: tolo.operation.v1.DigestService.GetHistoryDigest:input_type -> tolo.operation.v1.GetHistoryDigestRequest
+	11, // 62: tolo.operation.v1.StaffCommunicationService.SendStaffMessage:output_type -> tolo.operation.v1.StaffMessage
+	14, // 63: tolo.operation.v1.StaffCommunicationService.RevokeStaffMessage:output_type -> tolo.operation.v1.RevokeStaffMessageResponse
+	11, // 64: tolo.operation.v1.StaffCommunicationService.ShareGuidanceInfo:output_type -> tolo.operation.v1.StaffMessage
+	11, // 65: tolo.operation.v1.StaffCommunicationService.SendStaffReport:output_type -> tolo.operation.v1.StaffMessage
+	18, // 66: tolo.operation.v1.StaffCommunicationService.ListStaffMessages:output_type -> tolo.operation.v1.ListStaffMessagesResponse
+	19, // 67: tolo.operation.v1.OperationControlService.DirectReassignment:output_type -> tolo.operation.v1.Reassignment
+	19, // 68: tolo.operation.v1.OperationControlService.ApplyReassignment:output_type -> tolo.operation.v1.Reassignment
+	23, // 69: tolo.operation.v1.OperationControlService.ListReassignments:output_type -> tolo.operation.v1.ListReassignmentsResponse
+	25, // 70: tolo.operation.v1.DeliveryCoordinationService.RequestProposalDelivery:output_type -> tolo.operation.v1.RequestProposalDeliveryResponse
+	27, // 71: tolo.operation.v1.DeliveryCoordinationService.RecordFeedbackValues:output_type -> tolo.operation.v1.RecordFeedbackValuesResponse
+	48, // 72: tolo.operation.v1.DeliveryCoordinationService.UpdateConnectionState:output_type -> tolo.operation.v1.UpdateConnectionStateResponse
+	50, // 73: tolo.operation.v1.DigestService.GetHistoryDigest:output_type -> tolo.operation.v1.HistoryDigest
+	62, // [62:74] is the sub-list for method output_type
+	50, // [50:62] is the sub-list for method input_type
+	50, // [50:50] is the sub-list for extension type_name
+	50, // [50:50] is the sub-list for extension extendee
+	0,  // [0:50] is the sub-list for field type_name
 }
 
 func init() { file_tolo_operation_v1_operation_proto_init() }
@@ -3639,30 +3857,30 @@ func file_tolo_operation_v1_operation_proto_init() {
 	if File_tolo_operation_v1_operation_proto != nil {
 		return
 	}
-	file_tolo_operation_v1_operation_proto_msgTypes[7].OneofWrappers = []any{
+	file_tolo_operation_v1_operation_proto_msgTypes[8].OneofWrappers = []any{
 		(*Reassignment_ObservationPointId)(nil),
 		(*Reassignment_GatePointId)(nil),
 		(*Reassignment_Anchor)(nil),
 	}
-	file_tolo_operation_v1_operation_proto_msgTypes[8].OneofWrappers = []any{
+	file_tolo_operation_v1_operation_proto_msgTypes[9].OneofWrappers = []any{
 		(*DirectReassignmentRequest_ObservationPointId)(nil),
 		(*DirectReassignmentRequest_GatePointId)(nil),
 		(*DirectReassignmentRequest_Anchor)(nil),
 	}
-	file_tolo_operation_v1_operation_proto_msgTypes[12].OneofWrappers = []any{
+	file_tolo_operation_v1_operation_proto_msgTypes[13].OneofWrappers = []any{
 		(*RequestProposalDeliveryRequest_FlowProposals)(nil),
 		(*RequestProposalDeliveryRequest_LineGuidance)(nil),
 	}
-	file_tolo_operation_v1_operation_proto_msgTypes[17].OneofWrappers = []any{
+	file_tolo_operation_v1_operation_proto_msgTypes[18].OneofWrappers = []any{
 		(*DeliveryPayload_FlowProposals)(nil),
 		(*DeliveryPayload_LineGuidance)(nil),
 		(*DeliveryPayload_StaffMessage)(nil),
 		(*DeliveryPayload_Reassignment)(nil),
 	}
-	file_tolo_operation_v1_operation_proto_msgTypes[21].OneofWrappers = []any{}
-	file_tolo_operation_v1_operation_proto_msgTypes[23].OneofWrappers = []any{}
-	file_tolo_operation_v1_operation_proto_msgTypes[27].OneofWrappers = []any{}
-	file_tolo_operation_v1_operation_proto_msgTypes[39].OneofWrappers = []any{
+	file_tolo_operation_v1_operation_proto_msgTypes[22].OneofWrappers = []any{}
+	file_tolo_operation_v1_operation_proto_msgTypes[24].OneofWrappers = []any{}
+	file_tolo_operation_v1_operation_proto_msgTypes[28].OneofWrappers = []any{}
+	file_tolo_operation_v1_operation_proto_msgTypes[40].OneofWrappers = []any{
 		(*DigestEntry_PointId)(nil),
 		(*DigestEntry_RouteId)(nil),
 		(*DigestEntry_QueueId)(nil),
@@ -3672,8 +3890,8 @@ func file_tolo_operation_v1_operation_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tolo_operation_v1_operation_proto_rawDesc), len(file_tolo_operation_v1_operation_proto_rawDesc)),
-			NumEnums:      9,
-			NumMessages:   40,
+			NumEnums:      11,
+			NumMessages:   41,
 			NumExtensions: 0,
 			NumServices:   4,
 		},
