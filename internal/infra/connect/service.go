@@ -34,14 +34,14 @@ func (s *StaffCommunicationService) SendStaffMessage(
 	message, err := s.useCases.SendStaffMessage(ctx, application.SendStaffMessageInput{
 		TenantID: req.GetTenantId(),
 		EventID:  req.GetEventId(),
-		Audience: domainAudience(req.GetAudience()),
+		Audience: domain.AudienceFromProto(req.GetAudience()),
 		Body:     req.GetBody(),
 	})
 	if err != nil {
 		return nil, connectError(ctx, err)
 	}
 
-	return newProtoStaffMessage(message), nil
+	return message.Proto(), nil
 }
 
 func (s *StaffCommunicationService) RevokeStaffMessage(
@@ -74,7 +74,7 @@ func (s *StaffCommunicationService) ShareGuidanceInfo(
 		return nil, connectError(ctx, err)
 	}
 
-	return newProtoStaffMessage(message), nil
+	return message.Proto(), nil
 }
 
 func (s *StaffCommunicationService) ListStaffMessages(
@@ -84,7 +84,7 @@ func (s *StaffCommunicationService) ListStaffMessages(
 	messages, err := s.useCases.ListStaffMessages(ctx, application.ListStaffMessagesInput{
 		TenantID: req.GetTenantId(),
 		EventID:  req.GetEventId(),
-		Audience: domainAudience(req.GetAudience()),
+		Audience: domain.AudienceFromProto(req.GetAudience()),
 	})
 	if err != nil {
 		return nil, connectError(ctx, err)
@@ -92,41 +92,10 @@ func (s *StaffCommunicationService) ListStaffMessages(
 
 	res := &operationv1.ListStaffMessagesResponse{Messages: make([]*operationv1.StaffMessage, 0, len(messages))}
 	for _, message := range messages {
-		res.Messages = append(res.Messages, newProtoStaffMessage(message))
+		res.Messages = append(res.Messages, message.Proto())
 	}
 
 	return res, nil
-}
-
-func newProtoStaffMessage(message domain.StaffMessage) *operationv1.StaffMessage {
-	return &operationv1.StaffMessage{
-		MessageId:    string(message.ID),
-		EventId:      message.EventID,
-		SenderUserId: message.SenderUserID,
-		Audience:     protoAudience(message.Audience),
-		Body:         message.Body,
-		SentAt:       timestamppb.New(message.SentAt),
-	}
-}
-
-var audiences = map[operationv1.Audience]domain.Audience{
-	operationv1.Audience_AUDIENCE_STAFF: domain.AudienceStaff,
-	operationv1.Audience_AUDIENCE_GUEST: domain.AudienceGuest,
-	operationv1.Audience_AUDIENCE_BOTH:  domain.AudienceBoth,
-}
-
-func domainAudience(audience operationv1.Audience) domain.Audience {
-	return audiences[audience]
-}
-
-func protoAudience(audience domain.Audience) operationv1.Audience {
-	for protoValue, domainValue := range audiences {
-		if domainValue == audience {
-			return protoValue
-		}
-	}
-
-	return operationv1.Audience_AUDIENCE_UNSPECIFIED
 }
 
 type OperationControlService struct {

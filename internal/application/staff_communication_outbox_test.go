@@ -2,6 +2,7 @@ package application_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"go.uber.org/mock/gomock"
@@ -23,20 +24,51 @@ func decodeProto[M proto.Message](t *testing.T, raw []byte, message M) M {
 	return message
 }
 
-func TestSendStaffMessagePublishesOnlyGuestVisibleMessages(t *testing.T) {
+func connectionStates(connected map[string]bool) []domain.ConnectionState {
+	states := make([]domain.ConnectionState, 0, len(connected))
+	for userID, isConnected := range connected {
+		states = append(states, domain.ConnectionState{
+			TenantPublicID: testTenantPublicID,
+			EventID:        testEventPublicID,
+			UserID:         userID,
+			DeviceID:       "device-" + userID,
+			Connected:      isConnected,
+			At:             testNow,
+		})
+	}
+
+	return states
+}
+
+func TestCreatingAStaffMessagePublishesItToItsAudiences(t *testing.T) {
 	t.Parallel()
 
+	someoneConnected := map[string]bool{testSubject: true, "staff-a": true, "staff-b": false}
+	nobodyConnected := map[string]bool{"staff-b": false}
+
 	tests := []struct {
-		audience  domain.Audience
-		publishes bool
+		name          string
+		guidance      bool
+		audience      domain.Audience
+		connected     map[string]bool
+		wantTopics    []domain.Topic
+		wantAudience  operationv1.Audience
+		wantRecipient []string
 	}{
-		{domain.AudienceGuest, true},
-		{domain.AudienceBoth, true},
-		{domain.AudienceStaff, false},
+		{"a staff message", false, domain.AudienceStaff, someoneConnected,
+			[]domain.Topic{domain.TopicRealtimeDelivery}, operationv1.Audience_AUDIENCE_STAFF, []string{"staff-a", testSubject}},
+		{"a message for both", false, domain.AudienceBoth, someoneConnected,
+			[]domain.Topic{domain.TopicGuestMessages, domain.TopicRealtimeDelivery}, operationv1.Audience_AUDIENCE_BOTH, []string{"staff-a", testSubject}},
+		{"a guest message", false, domain.AudienceGuest, someoneConnected,
+			[]domain.Topic{domain.TopicGuestMessages}, operationv1.Audience_AUDIENCE_GUEST, nil},
+		{"a staff message with no staff connected", false, domain.AudienceStaff, nobodyConnected,
+			nil, operationv1.Audience_AUDIENCE_STAFF, nil},
+		{"guidance info", true, domain.AudienceStaff, someoneConnected,
+			[]domain.Topic{domain.TopicRealtimeDelivery}, operationv1.Audience_AUDIENCE_STAFF, []string{"staff-a", testSubject}},
 	}
 
 	for _, tt := range tests {
-		t.Run(string(tt.audience), func(t *testing.T) {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
 			service, deps := newStaffCommunicationWithOutbox(t)
@@ -52,53 +84,93 @@ func TestSendStaffMessagePublishesOnlyGuestVisibleMessages(t *testing.T) {
 
 				return nil
 			})
+			deps.states.EXPECT().ListByEvent(gomock.Any(), testTenantPublicID, testEventPublicID).
+				Return(connectionStates(tt.connected), nil).AnyTimes()
 
 			var enqueued []domain.OutboxMessage
 
-			if tt.publishes {
-				deps.outbox.EXPECT().Enqueue(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, message domain.OutboxMessage) error {
-					if !deps.transactions.active {
-						t.Error("Enqueue ran outside the transaction that created the message")
-					}
+			deps.outbox.EXPECT().Enqueue(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, message domain.OutboxMessage) error {
+				if !deps.transactions.active {
+					t.Error("Enqueue ran outside the transaction that created the message")
+				}
 
-					enqueued = append(enqueued, message)
+				enqueued = append(enqueued, message)
 
-					return nil
+				return nil
+			}).Times(len(tt.wantTopics))
+
+			ctx := withEventToken(testEventPublicID)
+
+			var err error
+			if tt.guidance {
+				_, err = service.ShareGuidanceInfo(ctx, application.ShareGuidanceInfoInput{
+					TenantID: testTenantPublicID,
+					EventID:  testEventPublicID,
+					Body:     " gate B is open ",
+				})
+			} else {
+				_, err = service.SendStaffMessage(ctx, application.SendStaffMessageInput{
+					TenantID: testTenantPublicID,
+					EventID:  testEventPublicID,
+					Audience: tt.audience,
+					Body:     " gate B is open ",
 				})
 			}
 
-			_, err := service.SendStaffMessage(withEventToken(testEventPublicID), application.SendStaffMessageInput{
-				TenantID: testTenantPublicID,
-				EventID:  testEventPublicID,
-				Audience: tt.audience,
-				Body:     " gate B is open ",
-			})
 			if err != nil {
-				t.Fatalf("SendStaffMessage: %v", err)
+				t.Fatalf("creating the message: %v", err)
 			}
 
-			if !tt.publishes {
-				return
+			topics := make([]domain.Topic, 0, len(enqueued))
+			for _, message := range enqueued {
+				topics = append(topics, message.Topic)
+
+				if message.OrderingKey != testEventPublicID {
+					t.Errorf("%s ordering key = %q, want the event", message.Topic, message.OrderingKey)
+				}
 			}
 
-			if len(enqueued) != 1 {
-				t.Fatalf("enqueued %d messages, want 1", len(enqueued))
+			if !slices.Equal(topics, tt.wantTopics) {
+				t.Fatalf("enqueued topics %v, want %v", topics, tt.wantTopics)
 			}
 
-			if got := enqueued[0]; got.Topic != domain.TopicGuestMessages || got.OrderingKey != testEventPublicID {
-				t.Errorf("enqueued topic %q key %q, want guest-messages keyed by the event", got.Topic, got.OrderingKey)
-			}
+			for _, message := range enqueued {
+				switch message.Topic {
+				case domain.TopicGuestMessages:
+					want := &operationv1.GuestMessagesUpdate{
+						EventId: testEventPublicID,
+						Upserts: []*operationv1.GuestMessage{{
+							MessageId: string(stored.ID),
+							Body:      "gate B is open",
+							SentAt:    timestamppb.New(testNow),
+						}},
+					}
+					if got := decodeProto(t, message.Payload, &operationv1.GuestMessagesUpdate{}); !proto.Equal(got, want) {
+						t.Errorf("guest-messages payload = %v, want %v", got, want)
+					}
+				case domain.TopicRealtimeDelivery:
+					got := decodeProto(t, message.Payload, &operationv1.DeliveryOrder{})
+					if got.GetDeliveryId() == "" {
+						t.Error("delivery order has no delivery ID")
+					}
 
-			want := &operationv1.GuestMessagesUpdate{
-				EventId: testEventPublicID,
-				Upserts: []*operationv1.GuestMessage{{
-					MessageId: string(stored.ID),
-					Body:      "gate B is open",
-					SentAt:    timestamppb.New(testNow),
-				}},
-			}
-			if got := decodeProto(t, enqueued[0].Payload, &operationv1.GuestMessagesUpdate{}); !proto.Equal(got, want) {
-				t.Errorf("payload = %v, want %v", got, want)
+					want := &operationv1.DeliveryOrder{
+						DeliveryId:       got.GetDeliveryId(),
+						EventId:          testEventPublicID,
+						RecipientUserIds: tt.wantRecipient,
+						Payload: &operationv1.DeliveryPayload{Kind: &operationv1.DeliveryPayload_StaffMessage{StaffMessage: &operationv1.StaffMessage{
+							MessageId:    string(stored.ID),
+							EventId:      testEventPublicID,
+							SenderUserId: testSubject,
+							Audience:     tt.wantAudience,
+							Body:         "gate B is open",
+							SentAt:       timestamppb.New(testNow),
+						}}},
+					}
+					if !proto.Equal(got, want) {
+						t.Errorf("realtime-delivery payload = %v, want %v", got, want)
+					}
+				}
 			}
 		})
 	}

@@ -59,6 +59,7 @@ func (f *fakeTransactor) WithinTransaction(ctx context.Context, fn func(context.
 
 type staffCommunicationDeps struct {
 	messages     *MockStaffMessageRepository
+	states       *MockConnectionStateRepository
 	outbox       *MockOutboxRepository
 	transactions *fakeTransactor
 }
@@ -69,11 +70,12 @@ func newStaffCommunicationWithOutbox(t *testing.T) (*application.StaffCommunicat
 	controller := gomock.NewController(t)
 	deps := staffCommunicationDeps{
 		messages:     NewMockStaffMessageRepository(controller),
+		states:       NewMockConnectionStateRepository(controller),
 		outbox:       NewMockOutboxRepository(controller),
 		transactions: &fakeTransactor{},
 	}
 
-	return application.NewStaffCommunicationService(deps.messages, deps.outbox, deps.transactions, clock), deps
+	return application.NewStaffCommunicationService(deps.messages, deps.states, deps.outbox, deps.transactions, clock), deps
 }
 
 func newStaffCommunication(t *testing.T) (*application.StaffCommunicationService, *MockStaffMessageRepository) {
@@ -89,6 +91,7 @@ func TestSendStaffMessage(t *testing.T) {
 
 	service, deps := newStaffCommunicationWithOutbox(t)
 	messages := deps.messages
+	deps.states.EXPECT().ListByEvent(gomock.Any(), testTenantPublicID, testEventPublicID).Return(nil, nil)
 	deps.outbox.EXPECT().Enqueue(gomock.Any(), gomock.Any()).Return(nil)
 
 	var stored domain.StaffMessage
@@ -123,8 +126,9 @@ func TestSendStaffMessage(t *testing.T) {
 func TestShareGuidanceInfoStoresAStaffOnlyGuidanceMessage(t *testing.T) {
 	t.Parallel()
 
-	service, messages := newStaffCommunication(t)
-	messages.EXPECT().Create(gomock.Any(), gomock.Any()).Return(nil)
+	service, deps := newStaffCommunicationWithOutbox(t)
+	deps.messages.EXPECT().Create(gomock.Any(), gomock.Any()).Return(nil)
+	deps.states.EXPECT().ListByEvent(gomock.Any(), testTenantPublicID, testEventPublicID).Return(nil, nil)
 
 	message, err := service.ShareGuidanceInfo(withEventToken(testEventPublicID), application.ShareGuidanceInfoInput{
 		TenantID:        testTenantPublicID,

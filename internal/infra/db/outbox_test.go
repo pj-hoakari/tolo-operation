@@ -132,6 +132,7 @@ func TestSendStaffMessageKeepsTheMessageAndItsOutboxEntryAtomic(t *testing.T) {
 	messages := NewPostgresStaffMessageRepository(testDB)
 	outbox := NewPostgresOutboxRepository(testDB)
 	transactions := NewPostgresTransactor(testDB)
+	states := NewPostgresConnectionStateRepository(testDB)
 	clock := func() time.Time { return baseTime }
 
 	tests := []struct {
@@ -140,9 +141,9 @@ func TestSendStaffMessageKeepsTheMessageAndItsOutboxEntryAtomic(t *testing.T) {
 		event    string
 		wantRows int
 	}{
-		{"a failed save leaves no outbox row", application.NewStaffCommunicationService(failingStaffMessages{messages}, outbox, transactions, clock), "event-outbox-failed-save", 0},
-		{"a failed enqueue leaves no message", application.NewStaffCommunicationService(messages, failingOutbox{outbox}, transactions, clock), "event-outbox-failed-enqueue", 0},
-		{"a successful send keeps both", application.NewStaffCommunicationService(messages, outbox, transactions, clock), "event-outbox-sent", 1},
+		{"a failed save leaves no outbox row", application.NewStaffCommunicationService(failingStaffMessages{messages}, states, outbox, transactions, clock), "event-outbox-failed-save", 0},
+		{"a failed enqueue leaves no message", application.NewStaffCommunicationService(messages, states, failingOutbox{outbox}, transactions, clock), "event-outbox-failed-enqueue", 0},
+		{"a successful send keeps both", application.NewStaffCommunicationService(messages, states, outbox, transactions, clock), "event-outbox-sent", 1},
 	}
 
 	for _, tt := range tests {
@@ -175,17 +176,87 @@ func TestSendStaffMessageKeepsTheMessageAndItsOutboxEntryAtomic(t *testing.T) {
 	}
 }
 
+func TestSendStaffMessageEnqueuesTheRealtimeDeliveryAtomically(t *testing.T) {
+	messages := NewPostgresStaffMessageRepository(testDB)
+	outbox := NewPostgresOutboxRepository(testDB)
+	transactions := NewPostgresTransactor(testDB)
+	states := NewPostgresConnectionStateRepository(testDB)
+	clock := func() time.Time { return baseTime }
+	tenant := "tenant-outbox-realtime"
+
+	tests := []struct {
+		name     string
+		service  *application.StaffCommunicationService
+		event    string
+		wantRows int
+	}{
+		{"a failed enqueue leaves no message", application.NewStaffCommunicationService(messages, states, failingOutbox{outbox}, transactions, clock), "event-realtime-failed", 0},
+		{"a successful send keeps both", application.NewStaffCommunicationService(messages, states, outbox, transactions, clock), "event-realtime-sent", 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			state := domain.ConnectionState{
+				TenantPublicID: tenant, EventID: tt.event, UserID: "staff-2", DeviceID: "device-2", Connected: true, At: baseTime,
+			}
+			if err := states.Save(context.Background(), state); err != nil {
+				t.Fatalf("save connection state: %v", err)
+			}
+
+			_, err := tt.service.SendStaffMessage(staffContext(tenant, tt.event), application.SendStaffMessageInput{
+				TenantID: tenant,
+				EventID:  tt.event,
+				Audience: domain.AudienceStaff,
+				Body:     "gate B is open",
+			})
+			if wantErr := tt.wantRows == 0; (err != nil) != wantErr {
+				t.Fatalf("SendStaffMessage error = %v, want error %v", err, wantErr)
+			}
+
+			rows := outboxRowsFor(t, tt.event)
+			if len(rows) != tt.wantRows {
+				t.Fatalf("outbox rows = %d, want %d", len(rows), tt.wantRows)
+			}
+
+			active, err := messages.ListActive(context.Background(), tenant, tt.event, domain.AudiencesVisibleTo(""))
+			if err != nil {
+				t.Fatalf("ListActive: %v", err)
+			}
+
+			if len(active) != tt.wantRows {
+				t.Fatalf("stored messages = %d, want %d", len(active), tt.wantRows)
+			}
+
+			if tt.wantRows == 0 {
+				return
+			}
+
+			var order operationv1.DeliveryOrder
+			if err := proto.Unmarshal(rows[0].Payload, &order); err != nil {
+				t.Fatalf("decode payload: %v", err)
+			}
+
+			if rows[0].Topic != string(domain.TopicRealtimeDelivery) || order.GetEventId() != tt.event ||
+				len(order.GetRecipientUserIds()) != 1 || order.GetRecipientUserIds()[0] != "staff-2" ||
+				order.GetPayload().GetStaffMessage().GetMessageId() != string(active[0].ID) {
+				t.Errorf("outbox row %s %v, want realtime-delivery of message %s to staff-2", rows[0].Topic, &order, active[0].ID)
+			}
+		})
+	}
+}
+
 func TestRevokeStaffMessageEnqueuesTheRevocationOnceAndAtomically(t *testing.T) {
 	messages := NewPostgresStaffMessageRepository(testDB)
 	outbox := NewPostgresOutboxRepository(testDB)
 	transactions := NewPostgresTransactor(testDB)
+	states := NewPostgresConnectionStateRepository(testDB)
 	clock := func() time.Time { return baseTime }
 	tenant, event := "tenant-outbox-revoke", "event-outbox-revoke"
 	ctx := staffContext(tenant, event)
 	message := createMessage(t, messages, tenant, event, domain.AudienceBoth, baseTime)
 	input := application.RevokeStaffMessageInput{TenantID: tenant, EventID: event, MessageID: string(message.ID)}
 
-	failing := application.NewStaffCommunicationService(messages, failingOutbox{outbox}, transactions, clock)
+	failing := application.NewStaffCommunicationService(messages, states, failingOutbox{outbox}, transactions, clock)
 	if err := failing.RevokeStaffMessage(ctx, input); !errors.Is(err, errInjected) {
 		t.Fatalf("RevokeStaffMessage with a failing outbox error = %v, want %v", err, errInjected)
 	}
@@ -200,7 +271,7 @@ func TestRevokeStaffMessageEnqueuesTheRevocationOnceAndAtomically(t *testing.T) 
 			len(active), len(outboxRowsFor(t, event)))
 	}
 
-	service := application.NewStaffCommunicationService(messages, outbox, transactions, clock)
+	service := application.NewStaffCommunicationService(messages, states, outbox, transactions, clock)
 	for range 2 {
 		if err := service.RevokeStaffMessage(ctx, input); err != nil {
 			t.Fatalf("RevokeStaffMessage: %v", err)
