@@ -469,7 +469,7 @@ message DigestEntry {
   フィードバック値の種類（`FeedbackEntry.kind`）の語彙と、どの値を載せるかは実装フェーズで確定する
 - 通行制限提案の `limit_ratio` は `limit_value` を制限するルートの今回の流量で割った値である。流量は方向別の流量を両方向で足した値とする
   `limit_value` がないとき、流量が 0（1e-9 以下）のとき、ルートにスカラー型の観測しかないときは、`limit_ratio` を持たない。本サービスは欠けた `limit_ratio` を欠けたまま配信し、0 で埋めない
-  人/分の `limit_value` は観測点のゲインでずれるが、割合ではゲインが打ち消し合う。ただし `reason=OVERLOAD` の上限は絶対値の容量なので、その `limit_ratio` はゲインで変わる目安である（Flow Control 数理 v0 §11.2.4、ADR-0131）
+  人/分の `limit_value` は観測点のゲインでずれるが、割合ではゲインが打ち消し合う。`reason=OVERLOAD` の上限も危険フラグを立てた時点の同じ観測点の流量なので、その `limit_ratio` でもゲインが打ち消し合う（Flow Control 数理 v0 §11.2.4、ADR-0131、ADR-0174）
   観測は `RESUME` と、`limit_ratio` がないか 1 以上の `LIMIT` を本サービスへ渡さない（ADR-0173）
 - ゲート開閉・観測点設定変更は誘導への介入として観測が直接受ける（Observation の OperateGate／UpdateObservationPointConfig）。本サービスから観測への同期 RPC は存在しない
 - ゲスト向け表示の文言化・表示名の付与は Guest Service が担う（Guest Service）
