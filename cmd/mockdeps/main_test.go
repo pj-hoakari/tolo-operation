@@ -8,9 +8,14 @@ import (
 	"testing"
 	"time"
 
+	connectrpc "connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+
 	"github.com/pj-hoakari/internal-jwt-handling/jwks"
 	"github.com/pj-hoakari/internal-jwt-handling/jwtgen"
 	"github.com/pj-hoakari/internal-jwt-handling/verifier"
+	notificationv1 "github.com/pj-hoakari/tolo-notification/gen/tolo/notification/v1"
+	"github.com/pj-hoakari/tolo-notification/gen/tolo/notification/v1/notificationv1connect"
 
 	connectinfra "github.com/pj-hoakari/tolo-operation/internal/infra/connect"
 )
@@ -69,5 +74,37 @@ func TestIssuedTokenVerifiesAgainstServedJWKS(t *testing.T) {
 
 	if got := claims.ExpiresAt.Sub(claims.IssuedAt.Time); got != 5*time.Minute {
 		t.Fatalf("token lifetime = %v, want 5m", got)
+	}
+}
+
+func TestSendPushAnswersSentForEachRecipient(t *testing.T) {
+	generator, err := jwtgen.NewGenerator("")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	mux, err := newMux(generator)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	client := notificationv1connect.NewNotificationServiceClient(connectrpc.NewClient(connecthttp.NewTransport(srv.Client(), srv.URL)))
+
+	res, err := client.SendPush(t.Context(), &notificationv1.SendPushRequest{RecipientUserIds: []string{"staff-a", "staff-b"}})
+	if err != nil {
+		t.Fatalf("SendPush: %v", err)
+	}
+
+	if len(res.GetResults()) != 2 {
+		t.Fatalf("results = %v, want one per recipient", res.GetResults())
+	}
+
+	for i, userID := range []string{"staff-a", "staff-b"} {
+		if got := res.GetResults()[i]; got.GetUserId() != userID || got.GetStatus() != notificationv1.PushStatus_PUSH_STATUS_SENT {
+			t.Errorf("result %d = %v, want SENT for %s", i, got, userID)
+		}
 	}
 }
