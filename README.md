@@ -1,5 +1,8 @@
 # tolo-operation
 
+スタッフ間の連絡と配置替えの指示を受け付け、スタッフへの配送を振り分けるサービス（`tolo.operation.v1`）  
+仕様は [docs/operation_spec.md](docs/operation_spec.md) にある
+
 ## 開発
 
 ### セットアップ
