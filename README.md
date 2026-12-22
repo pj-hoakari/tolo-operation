@@ -1,5 +1,8 @@
 # tolo-operation
 
+スタッフ間の連絡と配置替えの指示を受け付け、スタッフへの配送を振り分けるサービス（`tolo.operation.v1`）  
+仕様は [docs/operation_spec.md](docs/operation_spec.md) にある
+
 ## 開発
 
 ### セットアップ
@@ -211,5 +214,5 @@ oras pull ghcr.io/pj-hoakari/tolo-kernel-proto:<version> -o proto
 oras pull ghcr.io/pj-hoakari/protoc-gen-authz-go-proto:<version> -o proto
 ```
 
-版は、このリポジトリの `go.mod` が参照する `github.com/pj-hoakari/tolo-kernel-proto` と `github.com/pj-hoakari/protoc-gen-authz-go` の版以上にする（タグは先頭の `v` を除いた値）  
-ほかのサービスの `.proto` と同じディレクトリに展開するときは、各サービスの `go.mod` が参照する版のうち、最も新しいものを使う
+バージョンは、このリポジトリの `go.mod` が参照する `github.com/pj-hoakari/tolo-kernel-proto` と `github.com/pj-hoakari/protoc-gen-authz-go` のバージョン以上にする（タグは先頭の `v` を除いた値）  
+ほかのサービスの `.proto` と同じディレクトリに展開するときは、各サービスの `go.mod` が参照するバージョンのうち、最も新しいものを使う
