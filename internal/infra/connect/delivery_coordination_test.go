@@ -51,7 +51,7 @@ func (f *fakeDeliveryCoordination) RecordFeedbackValues(_ context.Context, input
 func newDeliveryCoordinationClient(
 	t *testing.T,
 	config jwtgen.Config,
-	useCases *fakeDeliveryCoordination,
+	useCases application.DeliveryCoordinationUseCases,
 ) (operationv1connect.DeliveryCoordinationServiceClient, string) {
 	t.Helper()
 

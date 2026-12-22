@@ -44,6 +44,7 @@ services:
         environment:
             DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
             SERVER_ADDR: :8080
+            NOTIFICATION_URL: http://mockdeps:8080
             INTERNAL_JWKS_URL: http://mockdeps:8080/.well-known/jwks.json
             NATS_URL: nats://nats:4222
             NATS_STREAM_MAX_AGE: 24h
