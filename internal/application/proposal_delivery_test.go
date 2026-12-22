@@ -1,9 +1,12 @@
 package application_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -19,7 +22,7 @@ var errNotificationDown = errors.New("notification unavailable")
 
 type fakeNotifier struct {
 	requests []application.PushRequest
-	unsent   map[string]string
+	results  []application.PushResult
 	err      error
 }
 
@@ -29,10 +32,13 @@ func (f *fakeNotifier) SendPush(_ context.Context, request application.PushReque
 		return nil, f.err
 	}
 
+	if f.results != nil {
+		return f.results, nil
+	}
+
 	results := make([]application.PushResult, 0, len(request.RecipientUserIDs))
 	for _, userID := range request.RecipientUserIDs {
-		reason, failed := f.unsent[userID]
-		results = append(results, application.PushResult{UserID: userID, Sent: !failed, FailureReason: reason})
+		results = append(results, application.PushResult{UserID: userID, Sent: true})
 	}
 
 	return results, nil
@@ -164,7 +170,8 @@ func TestRequestProposalDeliveryRoutesRecipientsByConnectionState(t *testing.T) 
 			}
 
 			request := deps.notifier.requests[0]
-			if !reflect.DeepEqual(request.RecipientUserIDs, tt.wantPush) || request.EventID != testEventPublicID ||
+			if !reflect.DeepEqual(request.RecipientUserIDs, tt.wantPush) ||
+				request.TenantPublicID != testTenantPublicID || request.EventID != testEventPublicID ||
 				request.Message.Data["delivery_id"] != string(result.DeliveryID) || request.Message.Data["kind"] != "flow_proposals" {
 				t.Errorf("SendPush request = %+v, want %v for delivery %s", request, tt.wantPush, result.DeliveryID)
 			}
@@ -199,11 +206,28 @@ func TestRequestProposalDeliveryCountsOnlyPushesThatWereSent(t *testing.T) {
 
 	tests := []struct {
 		name             string
-		unsent           map[string]string
+		results          []application.PushResult
 		err              error
 		wantNotification int
 	}{
-		{"one recipient fails", map[string]string{"staff-b": "no device token"}, nil, 1},
+		{"one recipient fails", []application.PushResult{
+			{UserID: "staff-a", DeviceID: "phone", Sent: true},
+			{UserID: "staff-b", DeviceID: "phone", FailureReason: "unavailable"},
+		}, nil, 1},
+		{"one recipient has no device token", []application.PushResult{
+			{UserID: "staff-a", DeviceID: "phone", Sent: true},
+			{UserID: "staff-b", FailureReason: application.PushReasonNoDeviceToken},
+		}, nil, 1},
+		{"a recipient reached on two devices counts once", []application.PushResult{
+			{UserID: "staff-a", DeviceID: "phone", Sent: true},
+			{UserID: "staff-a", DeviceID: "tablet", Sent: true},
+		}, nil, 1},
+		{"a recipient reached on any device counts", []application.PushResult{
+			{UserID: "staff-a", DeviceID: "phone", FailureReason: "unavailable"},
+			{UserID: "staff-a", DeviceID: "tablet", Sent: true},
+			{UserID: "staff-b", DeviceID: "phone", Sent: true},
+			{UserID: "staff-b", DeviceID: "tablet", FailureReason: "unavailable"},
+		}, nil, 2},
 		{"the whole call fails", nil, errNotificationDown, 0},
 	}
 
@@ -212,7 +236,7 @@ func TestRequestProposalDeliveryCountsOnlyPushesThatWereSent(t *testing.T) {
 			t.Parallel()
 
 			service, deps := newProposalDelivery(t)
-			deps.notifier.unsent, deps.notifier.err = tt.unsent, tt.err
+			deps.notifier.results, deps.notifier.err = tt.results, tt.err
 			deps.states.EXPECT().ListByEvent(gomock.Any(), gomock.Any(), gomock.Any()).Return([]domain.ConnectionState{
 				state("staff-a", "phone", false), state("staff-b", "phone", false), state("staff-c", "phone", true),
 			}, nil)
@@ -227,6 +251,33 @@ func TestRequestProposalDeliveryCountsOnlyPushesThatWereSent(t *testing.T) {
 				t.Errorf("counts = realtime %d, notification %d, want 1 and %d", result.RealtimeCount, result.NotificationCount, tt.wantNotification)
 			}
 		})
+	}
+}
+
+func TestRequestProposalDeliveryWarnsOnlyAboutPushesThatFailed(t *testing.T) {
+	var logs bytes.Buffer
+
+	previous := slog.Default()
+
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	service, deps := newProposalDelivery(t)
+	deps.notifier.results = []application.PushResult{
+		{UserID: "staff-a", FailureReason: application.PushReasonNoDeviceToken},
+		{UserID: "staff-b", DeviceID: "tablet", FailureReason: "unavailable"},
+	}
+	deps.states.EXPECT().ListByEvent(gomock.Any(), gomock.Any(), gomock.Any()).Return([]domain.ConnectionState{
+		state("staff-a", "phone", false), state("staff-b", "phone", false),
+	}, nil)
+
+	if _, err := service.RequestProposalDelivery(withServiceToken(), flowProposalInput()); err != nil {
+		t.Fatalf("RequestProposalDelivery: %v", err)
+	}
+
+	got := logs.String()
+	if strings.Count(got, "level=WARN") != 1 || !strings.Contains(got, "user_id=staff-b device_id=tablet reason=unavailable") {
+		t.Errorf("logs = %q, want one warning, about staff-b", got)
 	}
 }
 

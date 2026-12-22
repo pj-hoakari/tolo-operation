@@ -46,13 +46,17 @@ type DeliveryResult struct {
 }
 
 type PushRequest struct {
+	TenantPublicID   string
 	EventID          string
 	RecipientUserIDs []string
 	Message          domain.PushMessage
 }
 
+const PushReasonNoDeviceToken = "no_device_token"
+
 type PushResult struct {
 	UserID        string
+	DeviceID      string
 	Sent          bool
 	FailureReason string
 }
@@ -128,13 +132,13 @@ func (s *DeliveryCoordinationService) RequestProposalDelivery(
 	return DeliveryResult{
 		DeliveryID:        deliveryID,
 		RealtimeCount:     len(route.Realtime),
-		NotificationCount: s.push(ctx, eventID, deliveryID, proposal, route.Push),
+		NotificationCount: s.push(ctx, tenantPublicID, eventID, deliveryID, proposal, route.Push),
 	}, nil
 }
 
 func (s *DeliveryCoordinationService) push(
 	ctx context.Context,
-	eventID string,
+	tenantPublicID, eventID string,
 	deliveryID domain.DeliveryID,
 	proposal domain.Proposal,
 	userIDs []string,
@@ -144,6 +148,7 @@ func (s *DeliveryCoordinationService) push(
 	}
 
 	results, err := s.notifier.SendPush(ctx, PushRequest{
+		TenantPublicID:   tenantPublicID,
 		EventID:          eventID,
 		RecipientUserIDs: userIDs,
 		Message:          domain.ProposalArrival(eventID, deliveryID, proposal),
@@ -163,8 +168,12 @@ func (s *DeliveryCoordinationService) push(
 			continue
 		}
 
+		if result.FailureReason == PushReasonNoDeviceToken {
+			continue
+		}
+
 		slog.WarnContext(ctx, "push not sent",
-			"delivery_id", string(deliveryID), "user_id", result.UserID, "reason", result.FailureReason)
+			"delivery_id", string(deliveryID), "user_id", result.UserID, "device_id", result.DeviceID, "reason", result.FailureReason)
 	}
 
 	return len(sent)

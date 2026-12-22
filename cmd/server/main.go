@@ -17,7 +17,6 @@ import (
 	connectinfra "github.com/pj-hoakari/tolo-operation/internal/infra/connect"
 	dbinfra "github.com/pj-hoakari/tolo-operation/internal/infra/db"
 	"github.com/pj-hoakari/tolo-operation/internal/infra/httpapi"
-	"github.com/pj-hoakari/tolo-operation/internal/infra/notification"
 	"github.com/pj-hoakari/tolo-operation/internal/infra/pubsub"
 	"github.com/pj-hoakari/tolo-operation/internal/logging"
 	"github.com/pj-hoakari/tolo-operation/internal/telemetry"
@@ -28,6 +27,7 @@ const (
 	defaultLogLevel     = "info"
 	defaultOutboxTick   = time.Second
 	defaultStreamMaxAge = 24 * time.Hour
+	notificationTimeout = 3 * time.Second
 	outboxMaxAttempts   = 30
 	shutdownTimeout     = 10 * time.Second
 	readHeaderTimeout   = 10 * time.Second
@@ -73,6 +73,11 @@ func run() error {
 		return errors.New("DATABASE_URL is required")
 	}
 
+	notificationURL := os.Getenv("NOTIFICATION_URL")
+	if notificationURL == "" {
+		return errors.New("NOTIFICATION_URL is required")
+	}
+
 	shutdownTracing, err := telemetry.Setup(ctx)
 	if err != nil {
 		return fmt.Errorf("setup tracing: %w", err)
@@ -110,7 +115,7 @@ func run() error {
 			states,
 			dbinfra.NewPostgresFeedbackRepository(db),
 			outbox,
-			notification.NewLogNotifier(),
+			connectinfra.NewNotificationClient(http.DefaultClient, notificationURL, notificationTimeout),
 		),
 	)
 	if err != nil {
