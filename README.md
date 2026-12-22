@@ -51,10 +51,11 @@ Compose の `migrate` サービスは `Dockerfile` の `migrate` ターゲット
 `task up` はイメージを再ビルドしないので、古いマイグレーションのままになる  
 Compose は他サービスを起動せず、`mockdeps` が依存先の代わりを務める（`cmd/mockdeps`、開発専用）  
 outbox の publish 先のブローカーとして、NATS JetStream の `nats` サービスも起動する（`server` の `NATS_URL` は `nats://nats:4222`）  
-`mockdeps` は次の 2 つを 1 つのポートで提供する
+`mockdeps` は次の 3 つを 1 つのポートで提供する
 
 - `GET /.well-known/jwks.json`: 起動時に生成した ES256 鍵の JWKS。`server` の `INTERNAL_JWKS_URL` はここを指す
 - `POST /token`: 同じ鍵で内部 JWT を発行する（「内部 JWT」を参照）
+- `tolo.notification.v1.NotificationService/SendPush`: 受けた依頼をログに出し、宛先全員を送信済みとして返す。実際のプッシュ通知は送らない。`server` の `NOTIFICATION_URL` はここを指す
 
 鍵は `mockdeps` を起動するたびに作り直されるので、再起動の後はトークンを発行し直す
 
@@ -66,6 +67,7 @@ outbox の publish 先のブローカーとして、NATS JetStream の `nats` �
 | --- | --- | --- |
 | `SERVER_ADDR` | `:8080` | 待ち受けるアドレス |
 | `DATABASE_URL` | なし（必須） | PostgreSQL の接続先 |
+| `NOTIFICATION_URL` | なし（必須） | NotificationService の呼び出し先。Service Gateway の internal listener（Compose では `mockdeps` の `http://mockdeps:8080`）を指す。public listener は NotificationService を拒否する。受領した内部 JWT をそのまま `Authorization` に載せて呼ぶ。5 秒以内に応答がなければ呼び出しを打ち切り、配信依頼には成功を返す |
 | `INTERNAL_JWKS_URL` | `http://gateway:8080/.well-known/jwks.json` | 内部 JWT の検証に使う JWKS の取得先（Compose では `mockdeps` の `http://mockdeps:8080/.well-known/jwks.json`） |
 | `INTERNAL_JWT_ISSUER` | `service-gateway` | 内部 JWT に期待する `iss` |
 | `INTERNAL_JWT_AUDIENCE` | `tolo-operation` | 内部 JWT に期待する `aud` |
