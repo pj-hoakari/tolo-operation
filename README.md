@@ -67,7 +67,7 @@ outbox の publish 先のブローカーとして、NATS JetStream の `nats` �
 | --- | --- | --- |
 | `SERVER_ADDR` | `:8080` | 待ち受けるアドレス |
 | `DATABASE_URL` | なし（必須） | PostgreSQL の接続先 |
-| `NOTIFICATION_URL` | なし（必須） | NotificationService の呼び出し先。Service Gateway の internal listener（Compose では `mockdeps` の `http://mockdeps:8080`）を指す。public listener は NotificationService を拒否する。受領した内部 JWT をそのまま `Authorization` に載せて呼ぶ。5 秒以内に応答がなければ呼び出しを打ち切り、配信依頼には成功を返す |
+| `NOTIFICATION_URL` | なし（必須） | NotificationService の呼び出し先。Service Gateway の internal listener（Compose では `mockdeps` の `http://mockdeps:8080`）を指す。public listener は NotificationService を拒否する。受領した内部 JWT をそのまま `Authorization` に載せて呼ぶ。3 秒以内に応答がなければ呼び出しを打ち切り、配信依頼には成功を返す |
 | `INTERNAL_JWKS_URL` | `http://gateway:8080/.well-known/jwks.json` | 内部 JWT の検証に使う JWKS の取得先（Compose では `mockdeps` の `http://mockdeps:8080/.well-known/jwks.json`） |
 | `INTERNAL_JWT_ISSUER` | `service-gateway` | 内部 JWT に期待する `iss` |
 | `INTERNAL_JWT_AUDIENCE` | `tolo-operation` | 内部 JWT に期待する `aud` |

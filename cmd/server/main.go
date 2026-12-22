@@ -27,7 +27,7 @@ const (
 	defaultLogLevel     = "info"
 	defaultOutboxTick   = time.Second
 	defaultStreamMaxAge = 24 * time.Hour
-	notificationTimeout = 5 * time.Second
+	notificationTimeout = 3 * time.Second
 	outboxMaxAttempts   = 30
 	shutdownTimeout     = 10 * time.Second
 	readHeaderTimeout   = 10 * time.Second
