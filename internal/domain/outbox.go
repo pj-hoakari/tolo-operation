@@ -19,9 +19,10 @@ const (
 )
 
 type OutboxMessage struct {
-	Topic       Topic
-	OrderingKey string
-	Payload     []byte
+	Topic        Topic
+	OrderingKey  string
+	Payload      []byte
+	TraceContext map[string]string
 }
 
 func NewOutboxMessage(topic Topic, orderingKey string, payload proto.Message) (OutboxMessage, error) {
@@ -30,7 +31,7 @@ func NewOutboxMessage(topic Topic, orderingKey string, payload proto.Message) (O
 		return OutboxMessage{}, fmt.Errorf("encode %s payload: %w", topic, err)
 	}
 
-	return OutboxMessage{Topic: topic, OrderingKey: orderingKey, Payload: encoded}, nil
+	return OutboxMessage{Topic: topic, OrderingKey: orderingKey, Payload: encoded, TraceContext: nil}, nil
 }
 
 type OutboxStatus string
