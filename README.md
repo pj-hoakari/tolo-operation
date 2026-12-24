@@ -115,6 +115,8 @@ task up:build:o11y
 
 Jaeger UI は `http://localhost:16686`（停止は `task down:o11y`）
 
+outbox からの publish は、outbox に書いた RPC と同じトレースに `send <トピック名>` という span で記録する
+
 ### 内部 JWT
 
 RPC を呼び出すには Service Gateway 発行の内部 JWT が必要である  

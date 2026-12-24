@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"maps"
 	"testing"
 	"time"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
 	"google.golang.org/protobuf/proto"
 
 	internaljwt "github.com/pj-hoakari/internal-jwt-handling"
@@ -93,6 +96,46 @@ func TestPostgresOutboxRepositoryListsPendingInEnqueueOrderUntilSaved(t *testing
 	still := pendingFor(t, repo, key)
 	if len(still) != 1 || still[0].ID != pending[2].ID || still[0].Attempts != 1 {
 		t.Errorf("ListPending after saving = %+v, want only the retried entry with one attempt", still)
+	}
+}
+
+func TestPostgresOutboxRepositoryKeepsTheTraceContextOfTheWriter(t *testing.T) {
+	previous := otel.GetTextMapPropagator()
+
+	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(propagation.TraceContext{}, propagation.Baggage{}))
+	t.Cleanup(func() { otel.SetTextMapPropagator(previous) })
+
+	stored := map[string]string{
+		"traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+		"tracestate":  "vendor=value",
+		"baggage":     "gate=b",
+	}
+
+	tests := []struct {
+		name string
+		ctx  context.Context
+		want map[string]string
+	}{
+		{"traced", otel.GetTextMapPropagator().Extract(context.Background(), propagation.MapCarrier(stored)), stored},
+		{"untraced", context.Background(), map[string]string{}},
+	}
+
+	repo := NewPostgresOutboxRepository(testDB)
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			key := "event-outbox-trace-" + tt.name
+			message := domain.OutboxMessage{Topic: domain.TopicGuestMessages, OrderingKey: key, Payload: []byte("payload")}
+
+			if err := repo.Enqueue(tt.ctx, message); err != nil {
+				t.Fatalf("Enqueue: %v", err)
+			}
+
+			pending := pendingFor(t, repo, key)
+			if len(pending) != 1 || !maps.Equal(pending[0].Message.TraceContext, tt.want) {
+				t.Errorf("ListPending = %+v, want one entry with trace context %v", pending, tt.want)
+			}
+		})
 	}
 }
 

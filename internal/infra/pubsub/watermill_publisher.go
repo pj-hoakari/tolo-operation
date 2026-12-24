@@ -13,12 +13,18 @@ import (
 	"github.com/nats-io/nats.go"
 	natsjetstream "github.com/nats-io/nats.go/jetstream"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/propagation"
+	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/pj-hoakari/tolo-operation/internal/domain"
 )
 
-const EventIDMetadataKey = "event_id"
+const (
+	EventIDMetadataKey = "event_id"
+	tracerName         = "github.com/pj-hoakari/tolo-operation/internal/infra/pubsub"
+)
 
 var topics = []domain.Topic{domain.TopicGuestMessages, domain.TopicRealtimeDelivery}
 
@@ -33,10 +39,28 @@ func NewOutboxPublisher(publisher message.Publisher) *OutboxPublisher {
 func (p *OutboxPublisher) Publish(ctx context.Context, outbox domain.OutboxMessage) error {
 	msg := message.NewMessage(watermill.NewUUID(), outbox.Payload)
 	msg.Metadata.Set(EventIDMetadataKey, outbox.OrderingKey)
+
+	propagator := otel.GetTextMapPropagator()
+
+	ctx, span := otel.Tracer(tracerName).Start(
+		propagator.Extract(ctx, propagation.MapCarrier(outbox.TraceContext)),
+		"send "+string(outbox.Topic),
+		trace.WithSpanKind(trace.SpanKindProducer),
+		trace.WithAttributes(
+			semconv.MessagingOperationTypeSend,
+			semconv.MessagingDestinationName(string(outbox.Topic)),
+			semconv.MessagingMessageID(msg.UUID),
+		),
+	)
+	defer span.End()
+
 	msg.SetContext(ctx)
-	otel.GetTextMapPropagator().Inject(ctx, propagation.MapCarrier(msg.Metadata))
+	propagator.Inject(ctx, propagation.MapCarrier(msg.Metadata))
 
 	if err := p.publisher.Publish(string(outbox.Topic), msg); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "publish failed")
+
 		return fmt.Errorf("publish to %s: %w", outbox.Topic, err)
 	}
 

@@ -2,6 +2,7 @@ package pubsub_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
@@ -17,7 +18,10 @@ import (
 	tcpubsub "github.com/testcontainers/testcontainers-go/modules/gcloud/pubsub"
 	"github.com/testcontainers/testcontainers-go/wait"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/propagation"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/protobuf/proto"
 
@@ -220,47 +224,81 @@ func receive(ctx context.Context, t *testing.T, subscriber *gcpubsub.Subscriber,
 
 type recordingPublisher struct {
 	messages []*message.Message
+	err      error
 }
 
 func (p *recordingPublisher) Publish(_ string, messages ...*message.Message) error {
 	p.messages = append(p.messages, messages...)
 
-	return nil
+	return p.err
 }
 
 func (p *recordingPublisher) Close() error {
 	return nil
 }
 
-func TestOutboxPublisherCarriesTheTraceContextInTheMetadata(t *testing.T) {
-	previous := otel.GetTextMapPropagator()
+func TestOutboxPublisherContinuesTheStoredTrace(t *testing.T) {
+	const (
+		traceID      = "4bf92f3577b34da6a3ce929d0e0e4736"
+		writerSpanID = "00f067aa0ba902b7"
+	)
+
+	previousPropagator, previousProvider := otel.GetTextMapPropagator(), otel.GetTracerProvider()
+
+	t.Cleanup(func() {
+		otel.SetTextMapPropagator(previousPropagator)
+		otel.SetTracerProvider(previousProvider)
+	})
 
 	otel.SetTextMapPropagator(propagation.TraceContext{})
-	t.Cleanup(func() { otel.SetTextMapPropagator(previous) })
 
-	traceID := trace.TraceID{0x4b, 0xf9, 0x2f, 0x35, 0x77, 0xb3, 0x4d, 0xa6, 0xa3, 0xce, 0x92, 0x9d, 0x0e, 0x0e, 0x47, 0x36}
-	spanID := trace.SpanID{0x00, 0xf0, 0x67, 0xaa, 0x0b, 0xa9, 0x02, 0xb7}
-	ctx := trace.ContextWithSpanContext(context.Background(), trace.NewSpanContext(trace.SpanContextConfig{
-		TraceID:    traceID,
-		SpanID:     spanID,
-		TraceFlags: trace.FlagsSampled,
-		TraceState: trace.TraceState{},
-		Remote:     false,
-	}))
-
-	recorder := &recordingPublisher{messages: nil}
-	outbox := domain.OutboxMessage{Topic: domain.TopicGuestMessages, OrderingKey: "event-1", Payload: []byte("payload")}
-
-	if err := pubsub.NewOutboxPublisher(recorder).Publish(ctx, outbox); err != nil {
-		t.Fatalf("Publish: %v", err)
+	tests := []struct {
+		name         string
+		traceContext map[string]string
+		err          error
+		wantStatus   codes.Code
+	}{
+		{"published", map[string]string{"traceparent": "00-" + traceID + "-" + writerSpanID + "-01"}, nil, codes.Unset},
+		{"failed", map[string]string{"traceparent": "00-" + traceID + "-" + writerSpanID + "-01"}, errors.New("broker down"), codes.Error},
+		{"stored without a trace", map[string]string{}, nil, codes.Unset},
 	}
 
-	if len(recorder.messages) != 1 {
-		t.Fatalf("published %d messages, want 1", len(recorder.messages))
-	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			spans := tracetest.NewSpanRecorder()
+			otel.SetTracerProvider(sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(spans)))
 
-	want := "00-" + traceID.String() + "-" + spanID.String() + "-01"
-	if got := recorder.messages[0].Metadata.Get("traceparent"); got != want {
-		t.Errorf("traceparent = %q, want %q", got, want)
+			recorder := &recordingPublisher{messages: nil, err: tt.err}
+			outbox := domain.OutboxMessage{
+				Topic: domain.TopicGuestMessages, OrderingKey: "event-1", Payload: []byte("payload"), TraceContext: tt.traceContext,
+			}
+
+			if err := pubsub.NewOutboxPublisher(recorder).Publish(context.Background(), outbox); !errors.Is(err, tt.err) {
+				t.Fatalf("Publish error = %v, want %v", err, tt.err)
+			}
+
+			ended := spans.Ended()
+			if len(ended) != 1 || len(recorder.messages) != 1 {
+				t.Fatalf("ended %d spans and published %d messages, want 1 of each", len(ended), len(recorder.messages))
+			}
+
+			span := ended[0]
+			if span.SpanKind() != trace.SpanKindProducer || span.Status().Code != tt.wantStatus {
+				t.Errorf("span kind = %v, status = %v, want a producer span with status %v", span.SpanKind(), span.Status(), tt.wantStatus)
+			}
+
+			if len(tt.traceContext) == 0 {
+				if span.Parent().IsValid() {
+					t.Errorf("span parent = %v, want a new root", span.Parent())
+				}
+			} else if span.Parent().TraceID().String() != traceID || span.Parent().SpanID().String() != writerSpanID {
+				t.Errorf("span parent = %v, want the span that wrote the outbox entry", span.Parent())
+			}
+
+			want := "00-" + span.SpanContext().TraceID().String() + "-" + span.SpanContext().SpanID().String() + "-01"
+			if got := recorder.messages[0].Metadata.Get("traceparent"); got != want {
+				t.Errorf("traceparent = %q, want the publish span %q", got, want)
+			}
+		})
 	}
 }
